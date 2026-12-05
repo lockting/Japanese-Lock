@@ -12,6 +12,8 @@ import {
   getYesterdayKey,
   exportStateJson,
   importStateJson,
+  getElevenLabsKey,
+  setElevenLabsKey,
   resetAllData
 } from './storage.js';
 import {
@@ -26,7 +28,17 @@ import {
   checkTypedAnswer,
   formatNextReview
 } from './srs.js';
-import { initAudio, speakJapanese, stopSpeaking, playTone } from './audio.js';
+import {
+  initAudio,
+  speakJapanese,
+  stopSpeaking,
+  playTone,
+  PRESET_ELEVENLABS_VOICES,
+  setActiveElevenLabsVoice,
+  isElevenLabsConfigured,
+  fetchElevenLabsVoices,
+  clearAudioCache
+} from './audio.js';
 
 // ============================================================================
 // APP STATE
@@ -80,7 +92,7 @@ function showToast(msg) {
 // ============================================================================
 
 function init() {
-  initAudio();
+  initAudio(state.prefs.elevenLabsVoiceId);
   applyTheme(state.prefs.theme || 'light');
   bindLockScreen();
   bindNavigation();
@@ -912,6 +924,73 @@ function bindProgressSettings() {
     showToast(`Adaptive level set to ${state.adaptive.level.toFixed(1)}`);
   });
 
+  // ElevenLabs Natural Japanese Voice controls
+  populateVoiceSelect(PRESET_ELEVENLABS_VOICES);
+
+  $('btn-save-el-key').addEventListener('click', () => {
+    const key = $('el-api-key').value.trim();
+    if (!key) {
+      showToast('Paste your ElevenLabs API key first.');
+      return;
+    }
+    setElevenLabsKey(key);
+    renderElevenLabsStatus();
+    showToast('ElevenLabs key saved privately on this device!');
+  });
+
+  $('btn-clear-el-key').addEventListener('click', async () => {
+    setElevenLabsKey('');
+    $('el-api-key').value = '';
+    await clearAudioCache();
+    renderElevenLabsStatus();
+    showToast('ElevenLabs key cleared — using browser voice.');
+  });
+
+  $('el-voice-select').addEventListener('change', (e) => {
+    state.prefs.elevenLabsVoiceId = e.target.value;
+    setActiveElevenLabsVoice(e.target.value);
+    saveState(state);
+    showToast('Voice updated.');
+  });
+
+  $('btn-load-el-voices').addEventListener('click', async () => {
+    const btn = $('btn-load-el-voices');
+    const key = $('el-api-key').value.trim() || getElevenLabsKey();
+    if (!key) {
+      showToast('Enter your ElevenLabs API key first.');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Loading...';
+    try {
+      setElevenLabsKey(key);
+      const voices = await fetchElevenLabsVoices(key);
+      if (voices.length) {
+        populateVoiceSelect(voices);
+        renderElevenLabsStatus();
+        showToast(`Loaded ${voices.length} voices from your ElevenLabs account.`);
+      } else {
+        showToast('No voices found on this account.');
+      }
+    } catch (err) {
+      showToast(err.message || 'Could not load voices.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Load My Voices';
+    }
+  });
+
+  $('btn-test-el-voice').addEventListener('click', () => {
+    const key = $('el-api-key').value.trim();
+    if (key) {
+      setElevenLabsKey(key);
+      renderElevenLabsStatus();
+    }
+    speakJapanese('こんにちは、今日も少しずつ日本語を練習しましょう！', {
+      onError: () => showToast('ElevenLabs error — fell back to browser voice. Check your API key/credits.')
+    });
+  });
+
   $('btn-change-pin').addEventListener('click', async () => {
     const newPin = window.prompt('Enter your new 4-digit numeric PIN:');
     if (newPin === null) return;
@@ -944,6 +1023,7 @@ function bindProgressSettings() {
     reader.onload = () => {
       try {
         state = importStateJson(reader.result);
+        setActiveElevenLabsVoice(state.prefs.elevenLabsVoiceId);
         applyTheme(state.prefs.theme || 'light');
         renderHeaderAndStatus();
         renderProgressView();
@@ -956,14 +1036,44 @@ function bindProgressSettings() {
     e.target.value = '';
   });
 
-  $('btn-reset-vault').addEventListener('click', () => {
+  $('btn-reset-vault').addEventListener('click', async () => {
     const ok = window.confirm('Reset all progress, custom cards, and your PIN? This cannot be undone.');
     if (!ok) return;
+    await clearAudioCache();
     resetAllData();
     state = loadState();
     currentQuestion = null;
     showLockScreen();
   });
+}
+
+function populateVoiceSelect(voices) {
+  const select = $('el-voice-select');
+  if (!select) return;
+  const savedId = state.prefs.elevenLabsVoiceId || PRESET_ELEVENLABS_VOICES[0].id;
+  select.innerHTML = voices
+    .map((v) => `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`)
+    .join('');
+
+  if (voices.some((v) => v.id === savedId)) {
+    select.value = savedId;
+  } else if (voices.length) {
+    select.value = voices[0].id;
+    state.prefs.elevenLabsVoiceId = voices[0].id;
+    setActiveElevenLabsVoice(voices[0].id);
+  }
+}
+
+function renderElevenLabsStatus() {
+  const badge = $('el-status-badge');
+  if (!badge) return;
+  const active = isElevenLabsConfigured();
+  badge.textContent = active ? 'ElevenLabs Active' : 'Browser Voice Active';
+  badge.className = active ? 'tag tag-srs-mastered' : 'tag';
+  const input = $('el-api-key');
+  if (input && !input.value && active) {
+    input.value = getElevenLabsKey();
+  }
 }
 
 function renderProgressView() {
@@ -1025,6 +1135,8 @@ function renderProgressView() {
     Math.abs(curr - lvl) < Math.abs(prev - lvl) ? curr : prev
   );
   levelSelect.value = String(closestOption);
+
+  renderElevenLabsStatus();
 }
 
 // ============================================================================

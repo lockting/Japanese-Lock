@@ -71,6 +71,7 @@ export function createDefaultState() {
       showFurigana: false,
       autoAudio: true,
       soundFx: true,
+      elevenLabsVoiceId: 'EXAVITQu4vr4xnSDxMaL', // Sarah (Multilingual v2)
       modes: {
         mcq: true,
         typing: true,
@@ -152,6 +153,30 @@ export function importStateJson(jsonText) {
   return loadState();
 }
 
+const ELEVENLABS_KEY_STORAGE = 'kagi_elevenlabs_api_key_v1';
+
+export function getElevenLabsKey() {
+  try {
+    return localStorage.getItem(ELEVENLABS_KEY_STORAGE) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setElevenLabsKey(key) {
+  try {
+    const trimmed = String(key || '').trim();
+    if (trimmed) {
+      localStorage.setItem(ELEVENLABS_KEY_STORAGE, trimmed);
+    } else {
+      localStorage.removeItem(ELEVENLABS_KEY_STORAGE);
+    }
+  } catch (err) {
+    console.error('Failed to save ElevenLabs key:', err);
+  }
+}
+
 export function resetAllData() {
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(ELEVENLABS_KEY_STORAGE);
 }

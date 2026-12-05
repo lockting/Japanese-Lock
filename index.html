@@ -363,6 +363,36 @@
         </div>
 
         <div class="panel-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <h2 style="margin:0;">ElevenLabs Natural Japanese Voice</h2>
+            <span id="el-status-badge" class="tag">Browser Voice Active</span>
+          </div>
+          <p class="setting-desc" style="margin:0 0 16px;">
+            Use ElevenLabs Multilingual v2 for lifelike Japanese pronunciation. Your API key stays privately in your browser (never exported or uploaded), and generated clips are cached locally so replays and slow speed cost zero extra credits.
+          </p>
+
+          <div class="settings-list">
+            <div class="field-group">
+              <label class="field-label" for="el-api-key">ElevenLabs API Key</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="el-api-key" class="text-input mono" style="flex:1; min-width:200px;" type="password" placeholder="sk_..." autocomplete="off">
+                <button id="btn-save-el-key" type="button" class="btn btn-primary btn-sm">Save Key</button>
+                <button id="btn-clear-el-key" type="button" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="el-voice-select">Voice (Multilingual v2)</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <select id="el-voice-select" class="select-input" style="flex:1; min-width:200px;"></select>
+                <button id="btn-load-el-voices" type="button" class="btn btn-secondary btn-sm">Load My Voices</button>
+                <button id="btn-test-el-voice" type="button" class="btn btn-secondary btn-sm">▶ Test Voice</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
           <h2>Personal Vault Security &amp; Backup</h2>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button id="btn-change-pin" type="button" class="btn btn-secondary btn-sm">Change PIN</button>
