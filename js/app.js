@@ -399,7 +399,7 @@ function loadNextStudyQuestion(specificItem = null) {
   if (state.prefs.autoAudio || currentQuestion.mode === 'listening') {
     setTimeout(() => {
       if (currentView === 'study' && currentQuestion) {
-        triggerSpeak(currentQuestion.item.jp, false);
+        triggerSpeak(getSpeakableText(currentQuestion.item), false);
       }
     }, 180);
   }
@@ -425,6 +425,12 @@ function handleStudyAnswer(isCorrect, userResponseText) {
 // ============================================================================
 // SHARED QUESTION CARD RENDERER (Used by Study & Daily Lock)
 // ============================================================================
+
+function getSpeakableText(item) {
+  // Always prefer pure kana (Hiragana/Katakana) so ElevenLabs & browser TTS
+  // never misdetect bare Kanji as Chinese and always use the exact Japanese reading.
+  return (item && (item.kana || item.jp)) || '';
+}
 
 function triggerSpeak(text, slow = false) {
   const btns = document.querySelectorAll('.js-speak-btn, .js-listening-orb');
@@ -534,11 +540,11 @@ function renderQuestionCard(container, question, { onAnswer, onNext, headerPrefi
 
   // Wire audio buttons
   container.querySelectorAll('.js-speak-btn').forEach((btn) => {
-    btn.addEventListener('click', () => triggerSpeak(item.jp, btn.dataset.slow === 'true'));
+    btn.addEventListener('click', () => triggerSpeak(getSpeakableText(item), btn.dataset.slow === 'true'));
   });
   const orb = container.querySelector('.js-listening-orb');
   if (orb) {
-    orb.addEventListener('click', () => triggerSpeak(item.jp, false));
+    orb.addEventListener('click', () => triggerSpeak(getSpeakableText(item), false));
   }
 
   // Wire MCQ / Listening options
@@ -748,7 +754,7 @@ function loadDailyQuestion() {
   if (state.prefs.autoAudio || dailyCurrentQuestion.mode === 'listening') {
     setTimeout(() => {
       if (currentView === 'daily' && dailyCurrentQuestion) {
-        triggerSpeak(dailyCurrentQuestion.item.jp, false);
+        triggerSpeak(getSpeakableText(dailyCurrentQuestion.item), false);
       }
     }, 180);
   }
@@ -856,7 +862,7 @@ function renderVaultList() {
           <div class="vault-item-footer">
             <span>Tier ${item.tier}${item.isCustom ? ' · Personal' : ''}</span>
             <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-ghost btn-sm js-vault-speak" data-jp="${escapeHtml(item.jp)}" title="Listen">▶</button>
+              <button type="button" class="btn btn-ghost btn-sm js-vault-speak" data-jp="${escapeHtml(getSpeakableText(item))}" title="Listen">▶</button>
               <button type="button" class="btn btn-secondary btn-sm js-vault-test" data-id="${escapeHtml(item.id)}">Test</button>
               ${
                 item.isCustom
@@ -1184,9 +1190,9 @@ function bindGlobalShortcuts() {
         const btn = activeContainer.querySelector(`.js-option-btn[data-opt-idx="${idx}"]`);
         if (btn && !btn.disabled) btn.click();
       } else if (e.key.toLowerCase() === 'r') {
-        triggerSpeak(activeQ.item.jp, false);
+        triggerSpeak(getSpeakableText(activeQ.item), false);
       } else if (e.key.toLowerCase() === 's') {
-        triggerSpeak(activeQ.item.jp, true);
+        triggerSpeak(getSpeakableText(activeQ.item), true);
       } else if (e.key === 'Enter' && isAnswered) {
         const nextBtn = activeContainer.querySelector('.js-next-btn');
         if (nextBtn) nextBtn.click();

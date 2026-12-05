@@ -8,7 +8,7 @@
 
 import { getElevenLabsKey } from './storage.js';
 
-const AUDIO_CACHE_NAME = 'kagi-elevenlabs-audio-v1';
+const AUDIO_CACHE_NAME = 'kagi-elevenlabs-audio-v2';
 const DEFAULT_VOICE_ID = 'EXAVITQu4vr4xnSDxMaL'; // Sarah (Multilingual v2)
 const DEFAULT_MODEL_ID = 'eleven_multilingual_v2';
 
@@ -51,6 +51,9 @@ function findBestJapaneseVoice() {
 
 export function initAudio(voiceId = DEFAULT_VOICE_ID) {
   if (voiceId) activeVoiceId = voiceId;
+  if ('caches' in window) {
+    caches.delete('kagi-elevenlabs-audio-v1').catch(() => {});
+  }
   if ('speechSynthesis' in window) {
     cachedJaVoice = findBestJapaneseVoice();
     window.speechSynthesis.onvoiceschanged = () => {
