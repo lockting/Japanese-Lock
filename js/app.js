@@ -26,8 +26,14 @@ import {
   buildDailyLockSet,
   buildQuestion,
   checkTypedAnswer,
+  checkWrongFieldMatch,
   formatNextReview
 } from './srs.js';
+import {
+  SENTENCE_BUILDERS,
+  GRAMMAR_DRILLS,
+  GRAMMAR_BLUEPRINT
+} from './grammar.js';
 import {
   initAudio,
   speakJapanese,
@@ -61,6 +67,12 @@ let dailyIndex = 0;
 let dailyPassedCount = 0;
 let dailyCurrentQuestion = null;
 let dailyAnswered = false;
+
+// Grammar & Sentence Structuring state
+let grammarMode = 'builder'; // 'builder' | 'drill' | 'guide'
+let grammarLevelFilter = 'all';
+let builderIndex = 0;
+let drillIndex = 0;
 
 // ============================================================================
 // DOM HELPERS
@@ -97,6 +109,7 @@ function init() {
   bindLockScreen();
   bindNavigation();
   bindStudyControls();
+  bindGrammarControls();
   bindVaultControls();
   bindProgressSettings();
   bindGlobalShortcuts();
@@ -288,6 +301,8 @@ function switchView(viewName) {
     renderHeaderAndStatus();
   } else if (viewName === 'daily') {
     renderDailyLockView();
+  } else if (viewName === 'grammar') {
+    renderGrammarView();
   } else if (viewName === 'vault') {
     renderVaultList();
   } else if (viewName === 'progress') {
@@ -475,13 +490,14 @@ function renderQuestionCard(container, question, { onAnswer, onNext, headerPrefi
   if (mode === 'typing') {
     const placeholder =
       question.typingTarget === 'reading'
-        ? 'Type romaji or kana (e.g., mizu)...'
-        : 'Type the English meaning...';
+        ? 'Type romaji or kana (e.g., mizu or みず)...'
+        : 'Type the English meaning (e.g., goal)...';
     interactionHtml = `
       <form class="typing-form js-typing-form" autocomplete="off">
         <input type="text" class="typing-input js-typing-input" placeholder="${placeholder}" autocapitalize="none" spellcheck="false" required>
         <button type="submit" class="btn btn-primary">Check</button>
       </form>
+      <div class="js-typing-nudge-slot"></div>
       <div class="typing-hint-row">
         <span>Press <strong>Enter</strong> to check</span>
         <button type="button" class="btn btn-ghost btn-sm js-dont-know-btn">I don't know yet</button>
@@ -503,6 +519,13 @@ function renderQuestionCard(container, question, { onAnswer, onNext, headerPrefi
       </div>
     `;
   }
+
+  const typingBadgeHtml =
+    mode === 'typing'
+      ? `<div class="prompt-target-badge ${question.typingTarget === 'reading' ? 'is-reading' : 'is-meaning'}">
+          ${question.typingTarget === 'reading' ? 'Japanese Reading · Romaji or Kana' : 'English Meaning'}
+        </div>`
+      : `<div class="prompt-instruction">${escapeHtml(instruction)}</div>`;
 
   container.classList.remove('enter');
   void container.offsetWidth;
@@ -527,7 +550,7 @@ function renderQuestionCard(container, question, { onAnswer, onNext, headerPrefi
     </div>
 
     <div class="prompt-area">
-      <div class="prompt-instruction">${escapeHtml(instruction)}</div>
+      ${typingBadgeHtml}
       ${promptBodyHtml}
     </div>
 
@@ -565,6 +588,7 @@ function renderQuestionCard(container, question, { onAnswer, onNext, headerPrefi
   const form = container.querySelector('.js-typing-form');
   if (form) {
     const input = form.querySelector('.js-typing-input');
+    const nudgeSlot = container.querySelector('.js-typing-nudge-slot');
     setTimeout(() => input.focus(), 40);
 
     form.addEventListener('submit', (e) => {
@@ -572,8 +596,29 @@ function renderQuestionCard(container, question, { onAnswer, onNext, headerPrefi
       if (input.disabled) return;
       const val = input.value.trim();
       if (!val) return;
+
+      // Smart guard: if user typed the right English meaning on a Reading prompt (or vice versa),
+      // nudge them cleanly instead of marking them wrong!
+      const wrongField = checkWrongFieldMatch(question, val);
+      if (wrongField) {
+        input.classList.remove('nudge');
+        void input.offsetWidth;
+        input.classList.add('nudge');
+        if (nudgeSlot) {
+          nudgeSlot.innerHTML = `<div class="typing-nudge">${
+            wrongField === 'meaning'
+              ? 'Right meaning! This prompt is asking for the <strong>Japanese reading</strong> (romaji or kana) — try typing how it sounds.'
+              : 'Right reading! This prompt is asking for the <strong>English meaning</strong> — try typing what it means.'
+          }</div>`;
+        }
+        input.select();
+        return;
+      }
+
+      if (nudgeSlot) nudgeSlot.innerHTML = '';
       const isCorrect = checkTypedAnswer(question, val);
       input.disabled = true;
+      input.classList.remove('nudge');
       input.classList.add(isCorrect ? 'correct' : 'wrong');
       form.querySelector('button[type="submit"]').disabled = true;
       const dkBtn = container.querySelector('.js-dont-know-btn');
@@ -758,6 +803,349 @@ function loadDailyQuestion() {
       }
     }, 180);
   }
+}
+
+// ============================================================================
+// GRAMMAR & SENTENCE STRUCTURING
+// ============================================================================
+
+function bindGrammarControls() {
+  document.querySelectorAll('[data-grammar-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      grammarMode = btn.dataset.grammarMode;
+      document.querySelectorAll('[data-grammar-mode]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderGrammarView();
+    });
+  });
+
+  const lvlSelect = $('grammar-level-filter');
+  if (lvlSelect) {
+    lvlSelect.addEventListener('change', (e) => {
+      grammarLevelFilter = e.target.value;
+      builderIndex = 0;
+      drillIndex = 0;
+      renderGrammarView();
+    });
+  }
+}
+
+function getFilteredGrammarList(list) {
+  if (grammarLevelFilter === 'all') return list;
+  const filtered = list.filter((x) => x.level === grammarLevelFilter);
+  return filtered.length ? filtered : list;
+}
+
+function renderGrammarView() {
+  if (grammarMode === 'builder') {
+    renderSentenceBuilder();
+  } else if (grammarMode === 'drill') {
+    renderGrammarDrill();
+  } else {
+    renderGrammarBlueprint();
+  }
+}
+
+function renderSentenceBuilder() {
+  const stage = $('grammar-stage');
+  const pool = getFilteredGrammarList(SENTENCE_BUILDERS);
+  const item = pool[builderIndex % pool.length];
+
+  // Create shuffled tiles with unique indices
+  const shuffled = item.chunks
+    .map((text, origIdx) => ({ text, origIdx }))
+    .sort(() => Math.random() - 0.5);
+
+  // Ensure it doesn't accidentally start in exact solved order
+  if (shuffled.length > 1 && shuffled.every((t, i) => t.origIdx === i)) {
+    [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+  }
+
+  let placed = []; // array of indices into `shuffled`
+  let checked = false;
+
+  stage.innerHTML = `
+    <article class="question-card enter">
+      <div class="question-meta">
+        <div class="meta-tags">
+          <span class="tag tag-tier">${escapeHtml(item.level)}</span>
+          <span class="tag tag-srs-familiar">${escapeHtml(item.grammarPoint)}</span>
+          <span class="tag">${(builderIndex % pool.length) + 1} / ${pool.length}</span>
+        </div>
+        <div class="audio-controls">
+          <button type="button" class="audio-btn js-sb-speak" data-slow="false">▶ Listen</button>
+          <button type="button" class="audio-btn js-sb-speak" data-slow="true">Slow</button>
+        </div>
+      </div>
+
+      <div class="prompt-area" style="padding-bottom:18px;">
+        <div class="prompt-instruction">Build the Japanese sentence in order</div>
+        <p class="sentence-prompt-en">${escapeHtml(item.en)}</p>
+      </div>
+
+      <div id="sb-tray" class="sentence-tray" aria-label="Your assembled Japanese sentence">
+        <span class="tray-placeholder">Tap blocks below to assemble the Japanese sentence...</span>
+      </div>
+
+      <div id="sb-bank" class="tile-bank"></div>
+
+      <div class="builder-actions">
+        <button type="button" id="sb-clear-btn" class="btn btn-ghost btn-sm">Clear</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="sb-skip-btn" class="btn btn-secondary btn-sm">Show Answer</button>
+          <button type="button" id="sb-check-btn" class="btn btn-primary btn-sm" disabled>Check Order</button>
+        </div>
+      </div>
+
+      <div id="sb-feedback"></div>
+    </article>
+  `;
+
+  const trayEl = $('sb-tray');
+  const bankEl = $('sb-bank');
+  const checkBtn = $('sb-check-btn');
+  const clearBtn = $('sb-clear-btn');
+  const skipBtn = $('sb-skip-btn');
+  const feedbackEl = $('sb-feedback');
+
+  stage.querySelectorAll('.js-sb-speak').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      speakJapanese(item.kanaSentence, { slow: btn.dataset.slow === 'true' });
+    });
+  });
+
+  function redrawTiles() {
+    if (!placed.length) {
+      trayEl.innerHTML = `<span class="tray-placeholder">Tap blocks below to assemble the Japanese sentence...</span>`;
+    } else {
+      trayEl.innerHTML = placed
+        .map(
+          (bankIdx, pos) =>
+            `<button type="button" class="word-tile placed" data-pos="${pos}" ${checked ? 'disabled' : ''}>${escapeHtml(shuffled[bankIdx].text)}</button>`
+        )
+        .join('');
+      trayEl.querySelectorAll('.word-tile').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (checked) return;
+          playTone('click', state.prefs.soundFx);
+          placed.splice(parseInt(btn.dataset.pos, 10), 1);
+          redrawTiles();
+        });
+      });
+    }
+
+    bankEl.innerHTML = shuffled
+      .map((tile, idx) => {
+        const isUsed = placed.includes(idx);
+        return `<button type="button" class="word-tile ${isUsed ? 'used' : ''}" data-bank-idx="${idx}" ${isUsed || checked ? 'disabled' : ''}>${escapeHtml(tile.text)}</button>`;
+      })
+      .join('');
+
+    bankEl.querySelectorAll('.word-tile').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (checked) return;
+        playTone('click', state.prefs.soundFx);
+        placed.push(parseInt(btn.dataset.bankIdx, 10));
+        redrawTiles();
+      });
+    });
+
+    checkBtn.disabled = checked || placed.length !== shuffled.length;
+  }
+
+  function finishBuilder(isCorrect) {
+    checked = true;
+    trayEl.classList.add(isCorrect ? 'correct' : 'wrong');
+    checkBtn.disabled = true;
+    clearBtn.disabled = true;
+    skipBtn.disabled = true;
+    redrawTiles();
+
+    updateStreakOnAnswer();
+    if (isCorrect) state.stats.totalCorrect += 1;
+    saveState(state);
+    renderHeaderAndStatus();
+
+    playTone(isCorrect ? 'correct' : 'wrong', state.prefs.soundFx);
+    if (state.prefs.autoAudio) {
+      setTimeout(() => speakJapanese(item.kanaSentence, { slow: false }), 220);
+    }
+
+    feedbackEl.innerHTML = `
+      <div class="feedback-panel ${isCorrect ? 'is-correct' : 'is-wrong'}">
+        <div class="feedback-header">
+          <span class="feedback-verdict">${isCorrect ? '✓ Natural Japanese word order!' : '✕ Here is the natural Japanese order:'}</span>
+        </div>
+        <div class="feedback-detail jp-text" style="font-size:1.1rem; font-weight:700;">
+          ${escapeHtml(item.chunks.join(''))}
+        </div>
+        <div class="structure-strip">${escapeHtml(item.structure)}</div>
+        <div class="feedback-note">${escapeHtml(item.explanation)}</div>
+        <div class="feedback-footer">
+          <button type="button" class="btn btn-secondary btn-sm js-sb-replay">▶ Hear Sentence</button>
+          <button type="button" class="btn btn-primary btn-sm js-sb-next">Next Sentence ↵</button>
+        </div>
+      </div>
+    `;
+
+    feedbackEl.querySelector('.js-sb-replay').addEventListener('click', () => {
+      speakJapanese(item.kanaSentence, { slow: false });
+    });
+    const nextBtn = feedbackEl.querySelector('.js-sb-next');
+    nextBtn.addEventListener('click', () => {
+      builderIndex += 1;
+      renderSentenceBuilder();
+    });
+    nextBtn.focus();
+  }
+
+  clearBtn.addEventListener('click', () => {
+    if (checked) return;
+    placed = [];
+    redrawTiles();
+  });
+
+  skipBtn.addEventListener('click', () => {
+    if (checked) return;
+    finishBuilder(false);
+  });
+
+  checkBtn.addEventListener('click', () => {
+    if (checked || placed.length !== shuffled.length) return;
+    const built = placed.map((i) => shuffled[i].text).join('');
+    const target = item.chunks.join('');
+    finishBuilder(built === target);
+  });
+
+  redrawTiles();
+}
+
+function renderGrammarDrill() {
+  const stage = $('grammar-stage');
+  const pool = getFilteredGrammarList(GRAMMAR_DRILLS);
+  const item = pool[drillIndex % pool.length];
+  const options = [...item.options].sort(() => Math.random() - 0.5);
+  let answered = false;
+
+  stage.innerHTML = `
+    <article class="question-card enter">
+      <div class="question-meta">
+        <div class="meta-tags">
+          <span class="tag tag-tier">${escapeHtml(item.level)}</span>
+          <span class="tag tag-srs-familiar">${escapeHtml(item.grammarPoint)}</span>
+          <span class="tag">${(drillIndex % pool.length) + 1} / ${pool.length}</span>
+        </div>
+        <div class="audio-controls">
+          <button type="button" class="audio-btn js-gd-speak" data-slow="false">▶ Listen</button>
+          <button type="button" class="audio-btn js-gd-speak" data-slow="true">Slow</button>
+        </div>
+      </div>
+
+      <div class="prompt-area">
+        <div class="prompt-instruction">Choose the correct particle or grammar form</div>
+        <p class="drill-sentence">
+          ${escapeHtml(item.before)}<span id="gd-blank" class="drill-blank">___</span>${escapeHtml(item.after)}
+        </p>
+        <div class="prompt-sub">${escapeHtml(item.en)}</div>
+      </div>
+
+      <div class="options-grid">
+        ${options
+          .map(
+            (opt, idx) => `
+          <button type="button" class="option-btn js-gd-opt" data-val="${escapeHtml(opt)}">
+            <span class="option-key">${idx + 1}</span>
+            <span class="option-text jp-text">${escapeHtml(opt)}</span>
+          </button>
+        `
+          )
+          .join('')}
+      </div>
+
+      <div id="gd-feedback"></div>
+    </article>
+  `;
+
+  stage.querySelectorAll('.js-gd-speak').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      speakJapanese(item.kanaSentence, { slow: btn.dataset.slow === 'true' });
+    });
+  });
+
+  stage.querySelectorAll('.js-gd-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      answered = true;
+      const val = btn.dataset.val;
+      const isCorrect = val === item.answer;
+
+      const blank = $('gd-blank');
+      blank.textContent = item.answer;
+      if (isCorrect) blank.classList.add('filled-correct');
+
+      stage.querySelectorAll('.js-gd-opt').forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.val === item.answer) b.classList.add('correct');
+        else if (b === btn && !isCorrect) b.classList.add('wrong');
+      });
+
+      updateStreakOnAnswer();
+      if (isCorrect) state.stats.totalCorrect += 1;
+      saveState(state);
+      renderHeaderAndStatus();
+
+      playTone(isCorrect ? 'correct' : 'wrong', state.prefs.soundFx);
+      if (state.prefs.autoAudio) {
+        setTimeout(() => speakJapanese(item.kanaSentence, { slow: false }), 220);
+      }
+
+      const fb = $('gd-feedback');
+      fb.innerHTML = `
+        <div class="feedback-panel ${isCorrect ? 'is-correct' : 'is-wrong'}">
+          <div class="feedback-header">
+            <span class="feedback-verdict">${isCorrect ? '✓ Spot on!' : `✕ Correct answer: ${escapeHtml(item.answer)}`}</span>
+          </div>
+          <div class="feedback-detail jp-text" style="font-size:1.05rem; font-weight:700;">
+            ${escapeHtml(item.before + item.answer + item.after)}
+          </div>
+          <div class="feedback-note">${escapeHtml(item.explanation)}</div>
+          <div class="feedback-footer">
+            <button type="button" class="btn btn-secondary btn-sm js-gd-replay">▶ Hear Sentence</button>
+            <button type="button" class="btn btn-primary btn-sm js-gd-next">Next Drill ↵</button>
+          </div>
+        </div>
+      `;
+
+      fb.querySelector('.js-gd-replay').addEventListener('click', () => {
+        speakJapanese(item.kanaSentence, { slow: false });
+      });
+      const nextBtn = fb.querySelector('.js-gd-next');
+      nextBtn.addEventListener('click', () => {
+        drillIndex += 1;
+        renderGrammarDrill();
+      });
+      nextBtn.focus();
+    });
+  });
+}
+
+function renderGrammarBlueprint() {
+  const stage = $('grammar-stage');
+  stage.innerHTML = `
+    <div class="blueprint-grid">
+      ${GRAMMAR_BLUEPRINT.map(
+        (card) => `
+        <div class="blueprint-card">
+          <h3 class="blueprint-title">${escapeHtml(card.title)}</h3>
+          <div class="blueprint-formula">${escapeHtml(card.formula)}</div>
+          <div class="blueprint-example">${escapeHtml(card.example)}</div>
+          <div class="blueprint-tip">${escapeHtml(card.tip)}</div>
+        </div>
+      `
+      ).join('')}
+    </div>
+  `;
 }
 
 // ============================================================================

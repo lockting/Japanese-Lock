@@ -329,26 +329,21 @@ function normalizeAnswer(str) {
     .trim();
 }
 
-export function checkTypedAnswer(question, rawInput) {
-  const input = normalizeAnswer(rawInput);
-  if (!input) return false;
+function matchesReading(item, input) {
+  const romajiNorm = normalizeAnswer(item.romaji);
+  const valid = new Set([
+    romajiNorm,
+    romajiNorm.replace(/\s+/g, ''),
+    romajiNorm.replace(/ou/g, 'o').replace(/uu/g, 'u'),
+    romajiNorm.replace(/ou/g, 'o').replace(/uu/g, 'u').replace(/\s+/g, ''),
+    normalizeAnswer(item.kana),
+    normalizeAnswer(item.jp)
+  ]);
+  const inputCompact = input.replace(/\s+/g, '');
+  return valid.has(input) || valid.has(inputCompact);
+}
 
-  const { item, typingTarget } = question;
-
-  if (typingTarget === 'reading') {
-    const valid = new Set([
-      normalizeAnswer(item.romaji),
-      normalizeAnswer(item.romaji).replace(/\s+/g, ''),
-      normalizeAnswer(item.romaji).replace(/ou/g, 'o').replace(/uu/g, 'u'),
-      normalizeAnswer(item.kana),
-      normalizeAnswer(item.jp)
-    ]);
-    // Also allow Hepburn/Kunrei small variations (wo/o, shi/si, tsu/tu)
-    const inputCompact = input.replace(/\s+/g, '');
-    return valid.has(input) || valid.has(inputCompact);
-  }
-
-  // Meaning check
+function matchesMeaning(item, input) {
   const candidates = new Set();
   const addMeaning = (m) => {
     const norm = normalizeAnswer(m);
@@ -363,4 +358,32 @@ export function checkTypedAnswer(question, rawInput) {
 
   const strippedInput = input.replace(/^to\s+/, '');
   return candidates.has(input) || candidates.has(strippedInput);
+}
+
+export function checkTypedAnswer(question, rawInput) {
+  const input = normalizeAnswer(rawInput);
+  if (!input) return false;
+
+  const { item, typingTarget } = question;
+  return typingTarget === 'reading'
+    ? matchesReading(item, input)
+    : matchesMeaning(item, input);
+}
+
+/**
+ * Returns 'meaning' if the user typed the right English meaning when Reading was asked,
+ * or 'reading' if they typed the right Japanese reading when Meaning was asked.
+ * Returns null otherwise.
+ */
+export function checkWrongFieldMatch(question, rawInput) {
+  const input = normalizeAnswer(rawInput);
+  if (!input) return null;
+  const { item, typingTarget } = question;
+  if (typingTarget === 'reading' && matchesMeaning(item, input)) {
+    return 'meaning';
+  }
+  if (typingTarget === 'meaning' && matchesReading(item, input)) {
+    return 'reading';
+  }
+  return null;
 }

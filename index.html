@@ -111,6 +111,7 @@
           Daily Lock
           <span id="badge-daily" class="tab-badge">Locked</span>
         </button>
+        <button id="tab-grammar" class="nav-tab" data-view="grammar">Grammar</button>
         <button id="tab-vault" class="nav-tab" data-view="vault">My Vault</button>
         <button id="tab-progress" class="nav-tab" data-view="progress">Progress</button>
       </nav>
@@ -183,6 +184,31 @@
       <section id="view-daily" class="view-section hidden">
         <div class="quiz-stage">
           <div id="daily-container">
+            <!-- Dynamically rendered by app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2B: GRAMMAR & SENTENCE STRUCTURING
+           ================================================================ -->
+      <section id="view-grammar" class="view-section hidden">
+        <div class="quiz-stage">
+          <div class="grammar-subnav">
+            <div class="mode-pills" role="group" aria-label="Grammar practice mode">
+              <button type="button" class="mode-pill active" data-grammar-mode="builder">Sentence Builder</button>
+              <button type="button" class="mode-pill" data-grammar-mode="drill">Particle &amp; Grammar Drills</button>
+              <button type="button" class="mode-pill" data-grammar-mode="guide">Sentence Blueprint</button>
+            </div>
+            <select id="grammar-level-filter" class="select-input" style="width:auto; padding:6px 12px; font-size:0.84rem;">
+              <option value="all">All Levels (N5–N3)</option>
+              <option value="N5">JLPT N5</option>
+              <option value="N4">JLPT N4</option>
+              <option value="N3">JLPT N3</option>
+            </select>
+          </div>
+
+          <div id="grammar-stage">
             <!-- Dynamically rendered by app.js -->
           </div>
         </div>
