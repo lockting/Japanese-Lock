@@ -639,5 +639,61 @@ export const BUILTIN_CURRICULUM = [
     meaning: 'for now / first of all', acceptedMeanings: ['for now', 'first of all', 'for the time being'],
     exampleJp: 'とりあえずやってみましょう。', exampleEn: 'For now, let\'s give it a try.',
     note: 'Used constantly in daily Japanese, from ordering drinks to starting projects.'
+  },
+  {
+    id: 't4_16', tier: 4, category: 'kanji',
+    jp: '練習', kana: 'れんしゅう', romaji: 'renshuu',
+    meaning: 'practice / training', acceptedMeanings: ['practice', 'training', 'to practice'],
+    exampleJp: '毎日少しずつ練習しています。', exampleEn: 'I practice little by little every day.',
+    note: 'Compare with 勉強 (study): 練習 is hands-on skill practice (speaking, piano, sports).'
+  },
+  {
+    id: 't4_17', tier: 4, category: 'phrase',
+    jp: '少しずつ', kana: 'すこしずつ', romaji: 'sukoshi zutsu',
+    meaning: 'little by little', acceptedMeanings: ['little by little', 'bit by bit', 'gradually'],
+    exampleJp: '少しずつ漢字が読めるようになってきた。', exampleEn: 'Little by little, I\'m becoming able to read kanji.',
+    note: '〜ずつ means "each / at a time" (e.g., 一つずつ = one by one).'
+  },
+  {
+    id: 't4_18', tier: 4, category: 'vocab',
+    jp: '慣れる', kana: 'なれる', romaji: 'nareru',
+    meaning: 'to get used to', acceptedMeanings: ['get used to', 'to get used to', 'grow accustomed to'],
+    exampleJp: '新しい仕事にもう慣れましたか。', exampleEn: 'Have you gotten used to your new job yet?',
+    note: 'Takes the particle に: 日本の生活に慣れる (get used to life in Japan).'
+  },
+  {
+    id: 't4_19', tier: 4, category: 'kanji',
+    jp: '予定', kana: 'よてい', romaji: 'yotei',
+    meaning: 'schedule / plan', acceptedMeanings: ['schedule', 'plan', 'plans'],
+    exampleJp: '今週末の予定はありますか。', exampleEn: 'Do you have plans for this weekend?',
+    note: '予 (beforehand) + 定 (decide).'
+  },
+  {
+    id: 't4_20', tier: 4, category: 'kanji',
+    jp: '相談', kana: 'そうだん', romaji: 'soudan',
+    meaning: 'consultation / discussion', acceptedMeanings: ['consultation', 'discussion', 'consult', 'ask advice'],
+    exampleJp: 'ちょっと相談したいことがあります。', exampleEn: 'There\'s something I\'d like to talk over with you.',
+    note: '相談する = to consult / discuss something with someone.'
+  },
+  {
+    id: 't5_15', tier: 5, category: 'vocab',
+    jp: '伝える', kana: 'つたえる', romaji: 'tsutaeru',
+    meaning: 'to convey / to pass along', acceptedMeanings: ['convey', 'to convey', 'pass along', 'tell', 'communicate'],
+    exampleJp: '自分の気持ちをうまく伝えたい。', exampleEn: 'I want to convey my feelings well.',
+    note: 'Ichidan verb. Intransitive pair is 伝わる (tsutawaru — to be conveyed).'
+  },
+  {
+    id: 't5_16', tier: 5, category: 'vocab',
+    jp: '比べる', kana: 'くらべる', romaji: 'kuraberu',
+    meaning: 'to compare', acceptedMeanings: ['compare', 'to compare'],
+    exampleJp: '去年と比べると、ずっと上手になった。', exampleEn: 'Compared to last year, you\'ve gotten much better.',
+    note: 'Often used in the pattern 〜と比べて / 〜と比べると (compared to ~).'
+  },
+  {
+    id: 't5_17', tier: 5, category: 'vocab',
+    jp: '気づく', kana: 'きづく', romaji: 'kizuku',
+    meaning: 'to notice / to realize', acceptedMeanings: ['notice', 'to notice', 'realize', 'to realize'],
+    exampleJp: '間違いにすぐ気づいた。', exampleEn: 'I noticed the mistake right away.',
+    note: 'Takes the particle に for what you noticed.'
   }
 ];

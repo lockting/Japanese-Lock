@@ -52,7 +52,7 @@ export function createDefaultState() {
       createdAt: null
     },
     adaptive: {
-      level: 1.5, // 1.0 to 5.0 continuous adaptive difficulty
+      level: 3.2, // Calibrated from placement test (N4-N3 bridge)
       recentResults: [] // last 12 booleans
     },
     stats: {
@@ -67,8 +67,8 @@ export function createDefaultState() {
     },
     prefs: {
       theme: 'light',
-      showRomaji: true,
-      showFurigana: true,
+      showRomaji: false,
+      showFurigana: false,
       autoAudio: true,
       soundFx: true,
       modes: {
