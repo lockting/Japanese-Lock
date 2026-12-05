@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>鍵 KAGI — Personal Japanese Lock & Adaptive Study</title>
+  <meta name="description" content="A private, personalized Japanese learning website with PIN lock, daily unlock challenges, adaptive spaced repetition, typing recall, and spoken Japanese audio.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ====================================================================
+       PERSONAL LOCK SCREEN & FIRST-TIME SETUP
+       ==================================================================== -->
+  <div id="lock-overlay" class="lock-overlay" role="dialog" aria-modal="true" aria-labelledby="lock-heading">
+    <div class="lock-card">
+      <div id="lock-hanko" class="hanko-seal" aria-hidden="true">
+        <span class="kanji-mark">鍵</span>
+      </div>
+
+      <!-- First-Time Personal Setup -->
+      <div id="onboarding-view" class="hidden">
+        <h1 id="lock-heading" class="lock-title">Create Your Personal Japanese Lock</h1>
+        <p class="lock-subtitle">Tailored to you alone. Your progress and PIN stay privately on your device.</p>
+
+        <form id="onboarding-form" class="onboarding-form">
+          <div class="field-group">
+            <label class="field-label" for="setup-name">Your Name</label>
+            <input id="setup-name" class="text-input" type="text" placeholder="e.g., Alex" maxlength="32" required autocomplete="off">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="setup-level">Starting Point (Adapts Automatically)</label>
+            <select id="setup-level" class="select-input">
+              <option value="1.2">Complete Beginner — Kana & First Phrases</option>
+              <option value="2.0" selected>Adaptive Start — Mix of Kana & N5 Core</option>
+              <option value="3.0">JLPT N5+ — Everyday Kanji & Phrases</option>
+              <option value="4.0">JLPT N4–N3 — Intermediate Kanji & Grammar</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="setup-pin">Personal 4-Digit PIN</label>
+            <input id="setup-pin" class="text-input mono" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required autocomplete="new-password">
+          </div>
+
+          <button id="setup-submit-btn" type="submit" class="btn btn-primary btn-full">
+            Lock &amp; Start Learning
+          </button>
+        </form>
+      </div>
+
+      <!-- Returning User PIN Keypad -->
+      <div id="pin-unlock-view" class="hidden">
+        <h1 id="unlock-heading" class="lock-title">Welcome back</h1>
+        <p id="unlock-subtitle" class="lock-subtitle">Enter your 4-digit PIN to open your Japanese vault.</p>
+
+        <div id="pin-dots" class="pin-dots" aria-label="PIN progress">
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+        </div>
+
+        <div id="pin-feedback" class="pin-feedback" role="status" aria-live="polite"></div>
+
+        <div class="pin-keypad" role="group" aria-label="PIN Keypad">
+          <button type="button" class="key-btn" data-key="1">1</button>
+          <button type="button" class="key-btn" data-key="2">2</button>
+          <button type="button" class="key-btn" data-key="3">3</button>
+          <button type="button" class="key-btn" data-key="4">4</button>
+          <button type="button" class="key-btn" data-key="5">5</button>
+          <button type="button" class="key-btn" data-key="6">6</button>
+          <button type="button" class="key-btn" data-key="7">7</button>
+          <button type="button" class="key-btn" data-key="8">8</button>
+          <button type="button" class="key-btn" data-key="9">9</button>
+          <button type="button" class="key-btn key-muted" id="pin-clear-btn">Clear</button>
+          <button type="button" class="key-btn" data-key="0">0</button>
+          <button type="button" class="key-btn key-muted" id="pin-back-btn" aria-label="Backspace">⌫</button>
+        </div>
+
+        <button type="button" id="forgot-pin-btn" class="btn btn-ghost btn-sm">
+          Forgot PIN? Reset vault
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MAIN PERSONAL STUDY APPLICATION
+       ==================================================================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">鍵</div>
+        <div class="brand-text">
+          <span class="brand-name">KAGI Japanese</span>
+          <span id="header-owner" class="brand-owner">Personal Vault</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Navigation">
+        <button id="tab-study" class="nav-tab active" data-view="study">
+          Study
+          <span id="badge-due" class="tab-badge hidden">0</span>
+        </button>
+        <button id="tab-daily" class="nav-tab" data-view="daily">
+          Daily Lock
+          <span id="badge-daily" class="tab-badge">Locked</span>
+        </button>
+        <button id="tab-vault" class="nav-tab" data-view="vault">My Vault</button>
+        <button id="tab-progress" class="nav-tab" data-view="progress">Progress</button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="btn-toggle-audio" class="icon-btn" title="Toggle auto-spoken Japanese audio" aria-label="Toggle auto-spoken Japanese audio">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <button id="btn-toggle-theme" class="icon-btn" title="Switch light / dark paper" aria-label="Switch light or dark theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button id="btn-lock-now" class="icon-btn" title="Lock your vault now" aria-label="Lock your vault now">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- ================================================================
+           VIEW 1: CONTINUOUS ADAPTIVE STUDY ("Keep Testing Me")
+           ================================================================ -->
+      <section id="view-study" class="view-section">
+        <div class="status-strip">
+          <div class="status-metrics">
+            <div class="metric-item">
+              <span class="metric-label">Level</span>
+              <span id="stat-level" class="metric-value accent">1.5</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Streak</span>
+              <span id="stat-streak" class="metric-value">0d</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Today</span>
+              <span id="stat-today" class="metric-value">0</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Due</span>
+              <span id="stat-due" class="metric-value matcha">0</span>
+            </div>
+          </div>
+
+          <div class="mode-pills" role="group" aria-label="Test mode filter">
+            <button type="button" class="mode-pill active" data-mode-filter="auto">Auto Mix</button>
+            <button type="button" class="mode-pill" data-mode-filter="mcq">Choices</button>
+            <button type="button" class="mode-pill" data-mode-filter="typing">Typing</button>
+            <button type="button" class="mode-pill" data-mode-filter="listening">Listening</button>
+            <button type="button" class="mode-pill" data-mode-filter="weak">Weak Spots</button>
+          </div>
+        </div>
+
+        <div class="quiz-stage">
+          <div id="study-daily-banner" class="daily-banner">
+            <div class="daily-banner-text">
+              <span id="study-daily-title" class="daily-banner-title">Today's Japanese Lock is still sealed</span>
+              <span id="study-daily-sub" class="daily-banner-sub">Pass 5 adaptive questions to unlock your daily streak seal.</span>
+            </div>
+            <button id="btn-go-daily" type="button" class="btn btn-primary btn-sm">Unlock Today</button>
+          </div>
+
+          <article id="study-question-card" class="question-card" aria-live="polite">
+            <!-- Dynamically rendered by app.js -->
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: DAILY LOCK CHALLENGE (5-Question Unlock Gate)
+           ================================================================ -->
+      <section id="view-daily" class="view-section hidden">
+        <div class="quiz-stage">
+          <div id="daily-container">
+            <!-- Dynamically rendered by app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: MY VAULT (Personal Deck & Custom Words)
+           ================================================================ -->
+      <section id="view-vault" class="view-section hidden">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">My Personal Vault</h2>
+            <p class="section-sub">Add your own Japanese words, kanji, or phrases — they enter your spaced repetition queue immediately.</p>
+          </div>
+          <button id="btn-toggle-add-card" type="button" class="btn btn-primary btn-sm">+ Add Personal Card</button>
+        </div>
+
+        <form id="add-card-form" class="custom-card-form hidden">
+          <div class="form-grid">
+            <div class="field-group">
+              <label class="field-label" for="custom-jp">Japanese (Kanji or Kana)</label>
+              <input id="custom-jp" class="text-input jp-text" type="text" placeholder="e.g., 猫 or すごい" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="custom-kana">Reading (Hiragana / Katakana)</label>
+              <input id="custom-kana" class="text-input jp-text" type="text" placeholder="e.g., ねこ">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="custom-romaji">Romaji</label>
+              <input id="custom-romaji" class="text-input" type="text" placeholder="e.g., neko" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="custom-meaning">English Meaning</label>
+              <input id="custom-meaning" class="text-input" type="text" placeholder="e.g., cat" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="custom-example">Example Sentence (Optional)</label>
+              <input id="custom-example" class="text-input jp-text" type="text" placeholder="e.g., 黒い猫がいます。">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="custom-note">Personal Memory Note (Optional)</label>
+              <input id="custom-note" class="text-input" type="text" placeholder="e.g., Heard in my favorite anime">
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button type="button" id="btn-cancel-add-card" class="btn btn-ghost btn-sm">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Save to My Vault</button>
+          </div>
+        </form>
+
+        <div class="vault-controls">
+          <input id="vault-search" class="text-input" type="search" placeholder="Search Japanese, romaji, or English...">
+          <select id="vault-filter-status" class="select-input">
+            <option value="all">All Statuses</option>
+            <option value="custom">My Custom Cards</option>
+            <option value="weak">Weak / Learning</option>
+            <option value="familiar">Familiar</option>
+            <option value="mastered">Mastered</option>
+            <option value="new">Unseen</option>
+          </select>
+          <select id="vault-filter-tier" class="select-input">
+            <option value="all">All Tiers</option>
+            <option value="1">Tier 1 · Kana</option>
+            <option value="2">Tier 2 · N5 Core</option>
+            <option value="3">Tier 3 · N5+ Kanji</option>
+            <option value="4">Tier 4 · N4</option>
+            <option value="5">Tier 5 · N3</option>
+          </select>
+        </div>
+
+        <div id="vault-list" class="vault-list">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: PROGRESS & PERSONALIZATION SETTINGS
+           ================================================================ -->
+      <section id="view-progress" class="view-section hidden">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Your Progress &amp; Preferences</h2>
+            <p class="section-sub">Everything adapts to your pace, accuracy, and personal settings.</p>
+          </div>
+        </div>
+
+        <div class="progress-grid">
+          <div class="stat-card">
+            <div class="stat-card-label">Daily Streak</div>
+            <div id="prog-streak" class="stat-card-value">0</div>
+            <div id="prog-best-streak" class="stat-card-sub">Best: 0 days</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Adaptive Level</div>
+            <div id="prog-level" class="stat-card-value">1.5</div>
+            <div id="prog-level-name" class="stat-card-sub">Starter</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Accuracy</div>
+            <div id="prog-accuracy" class="stat-card-value">—</div>
+            <div id="prog-total" class="stat-card-sub">0 answers logged</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-label">Mastered &amp; Familiar</div>
+            <div id="prog-mastered" class="stat-card-value">0</div>
+            <div id="prog-weak-count" class="stat-card-sub">0 weak spots tracked</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>Mastery by Tier</h2>
+          <div id="tier-bars" class="tier-bars">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>Personal Study Settings</h2>
+          <div class="settings-list">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Show Romaji Hints</div>
+                <div class="setting-desc">Display romaji pronunciation on prompts (hidden during reading recall tests)</div>
+              </div>
+              <label class="switch">
+                <input id="pref-romaji" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Show Kana Reading Hints</div>
+                <div class="setting-desc">Show hiragana reading under kanji during multiple-choice questions</div>
+              </div>
+              <label class="switch">
+                <input id="pref-furigana" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Auto-Play Japanese Audio</div>
+                <div class="setting-desc">Automatically speak new questions aloud in Japanese</div>
+              </div>
+              <label class="switch">
+                <input id="pref-auto-audio" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Tactile Sound Effects</div>
+                <div class="setting-desc">Subtle chimes for correct answers, PIN clicks, and unlocking seals</div>
+              </div>
+              <label class="switch">
+                <input id="pref-sound-fx" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Manual Adaptive Level Override</div>
+                <div class="setting-desc">Jump directly to a different tier anytime (continues adapting from there)</div>
+              </div>
+              <select id="pref-level-select" class="select-input" style="width:auto;">
+                <option value="1.2">Tier 1 · Kana &amp; First Words</option>
+                <option value="2.0">Tier 2 · N5 Core</option>
+                <option value="3.0">Tier 3 · N5+ Kanji &amp; Phrases</option>
+                <option value="4.0">Tier 4 · N4 Intermediate</option>
+                <option value="5.0">Tier 5 · N3 Natural</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>Personal Vault Security &amp; Backup</h2>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-change-pin" type="button" class="btn btn-secondary btn-sm">Change PIN</button>
+            <button id="btn-export-data" type="button" class="btn btn-secondary btn-sm">Export Backup (.json)</button>
+            <button id="btn-import-data" type="button" class="btn btn-secondary btn-sm">Import Backup</button>
+            <input id="import-file-input" type="file" accept=".json,application/json" class="hidden">
+            <button id="btn-reset-vault" type="button" class="btn btn-ghost btn-sm" style="color:var(--vermilion);">Reset All Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+/**
+ * KAGI (鍵) — Personal Storage, PIN Security & Backup Engine
+ * Everything is stored locally on your device under your personal profile.
+ */
+
+const STORAGE_KEY = 'kagi_personal_japanese_v1';
+
+export function getTodayKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getYesterdayKey() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export async function hashPin(pin) {
+  const salted = `kagi-vault-salt::${String(pin)}`;
+  if (window.crypto && window.crypto.subtle) {
+    try {
+      const data = new TextEncoder().encode(salted);
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    } catch {
+      // Fallback below for restricted contexts
+    }
+  }
+  let hash = 2166136261;
+  for (let i = 0; i < salted.length; i++) {
+    hash ^= salted.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `fnv_${(hash >>> 0).toString(16)}`;
+}
+
+export function createDefaultState() {
+  return {
+    version: 1,
+    profile: {
+      ownerName: '',
+      pinHash: null,
+      createdAt: null
+    },
+    adaptive: {
+      level: 1.5, // 1.0 to 5.0 continuous adaptive difficulty
+      recentResults: [] // last 12 booleans
+    },
+    stats: {
+      streak: 0,
+      bestStreak: 0,
+      lastStudyDate: null,
+      dailyUnlockedDate: null,
+      todayAnswered: 0,
+      todayDate: getTodayKey(),
+      totalAnswered: 0,
+      totalCorrect: 0
+    },
+    prefs: {
+      theme: 'light',
+      showRomaji: true,
+      showFurigana: true,
+      autoAudio: true,
+      soundFx: true,
+      modes: {
+        mcq: true,
+        typing: true,
+        listening: true
+      }
+    },
+    srs: {}, // itemId -> { ease, intervalMins, reps, lapses, dueAt, status, lastReviewed }
+    customItems: [] // user's own Japanese cards
+  };
+}
+
+export function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultState();
+    const parsed = JSON.parse(raw);
+    const defaults = createDefaultState();
+    const state = {
+      ...defaults,
+      ...parsed,
+      profile: { ...defaults.profile, ...(parsed.profile || {}) },
+      adaptive: { ...defaults.adaptive, ...(parsed.adaptive || {}) },
+      stats: { ...defaults.stats, ...(parsed.stats || {}) },
+      prefs: {
+        ...defaults.prefs,
+        ...(parsed.prefs || {}),
+        modes: { ...defaults.prefs.modes, ...((parsed.prefs && parsed.prefs.modes) || {}) }
+      },
+      srs: parsed.srs || {},
+      customItems: Array.isArray(parsed.customItems) ? parsed.customItems : []
+    };
+
+    // Reset daily counter if day rolled over
+    const today = getTodayKey();
+    if (state.stats.todayDate !== today) {
+      state.stats.todayDate = today;
+      state.stats.todayAnswered = 0;
+    }
+
+    // Check if streak expired (missed yesterday and not studied today)
+    if (
+      state.stats.lastStudyDate &&
+      state.stats.lastStudyDate !== today &&
+      state.stats.lastStudyDate !== getYesterdayKey()
+    ) {
+      state.stats.streak = 0;
+    }
+
+    return state;
+  } catch {
+    return createDefaultState();
+  }
+}
+
+export function saveState(state) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.error('Failed to save KAGI state:', err);
+  }
+}
+
+export function exportStateJson(state) {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    app: 'KAGI Personal Japanese Lock',
+    data: state
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+export function importStateJson(jsonText) {
+  const parsed = JSON.parse(jsonText);
+  const data = parsed.data || parsed;
+  if (!data || typeof data !== 'object' || !data.profile) {
+    throw new Error('Invalid KAGI backup file.');
+  }
+  saveState(data);
+  return loadState();
+}
+
+export function resetAllData() {
+  localStorage.removeItem(STORAGE_KEY);
+}
