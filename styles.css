@@ -2272,6 +2272,22 @@ textarea:focus-visible {
 .heatmap-cell.heat-warm .heatmap-cell-status { color: var(--brass); }
 .heatmap-cell.heat-cool .heatmap-cell-status { color: var(--matcha); }
 
+.onboarding-restore {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.restore-drawer {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
 /* ==========================================================================
    ANIMATIONS & RESPONSIVE
    ========================================================================== */

@@ -4,7 +4,7 @@
  * ElevenLabs TTS requests are bypassed (managed by audio.js Cache API).
  */
 
-const CACHE_NAME = 'kagi-shell-v3';
+const CACHE_NAME = 'kagi-shell-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -21,7 +21,8 @@ const SHELL_ASSETS = [
   './js/grammar.js',
   './js/kanji_data.js',
   './js/srs.js',
-  './js/storage.js'
+  './js/storage.js',
+  './js/sync.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -51,8 +52,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept ElevenLabs API calls
-  if (url.hostname.includes('elevenlabs.io')) return;
+  // Never intercept ElevenLabs or GitHub Cloud Sync API calls
+  if (
+    url.hostname.includes('elevenlabs.io') ||
+    url.hostname.includes('api.github.com') ||
+    url.hostname.includes('gist.githubusercontent.com')
+  ) {
+    return;
+  }
 
   // Same-origin app shell: network-first with cache fallback so updates arrive promptly while still working offline
   if (url.origin === self.location.origin) {

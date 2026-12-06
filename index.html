@@ -58,6 +58,28 @@
             Lock &amp; Start Learning
           </button>
         </form>
+
+        <div class="onboarding-restore">
+          <button type="button" id="btn-toggle-onboarding-restore" class="btn btn-ghost btn-sm">
+            Already have a vault on another device? Restore here
+          </button>
+          <div id="onboarding-restore-panel" class="restore-drawer hidden">
+            <div class="field-group">
+              <label class="field-label" for="onboarding-gh-token">Option 1 · Private GitHub Gist Token (Auto-Sync)</label>
+              <div style="display:flex; gap:8px;">
+                <input id="onboarding-gh-token" class="text-input mono" style="flex:1;" type="password" placeholder="ghp_... or github_pat_..." autocomplete="off">
+                <button type="button" id="btn-onboarding-gh-restore" class="btn btn-primary btn-sm">Restore</button>
+              </div>
+            </div>
+            <div class="field-group" style="margin-top:10px;">
+              <label class="field-label" for="onboarding-sync-code">Option 2 · Paste Quick Sync Code</label>
+              <div style="display:flex; gap:8px;">
+                <input id="onboarding-sync-code" class="text-input mono" style="flex:1;" type="text" placeholder="KAGI1Z:..." autocomplete="off">
+                <button type="button" id="btn-onboarding-code-restore" class="btn btn-secondary btn-sm">Import</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Returning User PIN Keypad -->
@@ -448,6 +470,38 @@
                 <option value="4.0">Tier 4 · N4 Intermediate</option>
                 <option value="5.0">Tier 5 · N3 Natural</option>
               </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <h2 style="margin:0;">Cross-Device Cloud Sync (Phone · iPad · Desktop)</h2>
+            <span id="sync-status-badge" class="tag">Local Only</span>
+          </div>
+          <p class="setting-desc" style="margin:0 0 14px;">
+            Keep your streak, SRS progress, grammar history, and custom cards synced automatically across iPhone, iPad, and desktop — even between Safari and Home Screen app. Uses a single <strong>private GitHub Gist</strong> on your own account (token with <code>gist</code> scope stays privately on your device).
+          </p>
+
+          <div class="settings-list">
+            <div class="field-group">
+              <label class="field-label" for="sync-gh-token">GitHub Personal Access Token (<code>gist</code> permission only)</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="sync-gh-token" class="text-input mono" style="flex:1; min-width:200px;" type="password" placeholder="ghp_... or github_pat_..." autocomplete="off">
+                <button id="btn-sync-connect" type="button" class="btn btn-primary btn-sm">Connect &amp; Sync</button>
+                <button id="btn-sync-now" type="button" class="btn btn-secondary btn-sm">Sync Now</button>
+                <button id="btn-sync-disconnect" type="button" class="btn btn-ghost btn-sm">Disconnect</button>
+              </div>
+              <div id="sync-last-time" class="setting-desc" style="margin-top:6px;">Not synced yet. Paste the same token on your phone &amp; iPad to auto-sync.</div>
+            </div>
+
+            <div class="field-group" style="padding-top:12px; border-top:1px solid var(--border-subtle);">
+              <label class="field-label" for="sync-code-input">Quick Sync Code (Copy-Paste Transfer · No Token Needed)</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btn-copy-sync-code" type="button" class="btn btn-secondary btn-sm">Copy My Sync Code</button>
+                <input id="sync-code-input" class="text-input mono" style="flex:1; min-width:180px;" type="text" placeholder="Paste KAGI1Z:... code from another device" autocomplete="off">
+                <button id="btn-apply-sync-code" type="button" class="btn btn-primary btn-sm">Merge Code</button>
+              </div>
             </div>
           </div>
         </div>

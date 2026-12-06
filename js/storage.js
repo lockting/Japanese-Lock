@@ -46,6 +46,7 @@ export async function hashPin(pin) {
 export function createDefaultState() {
   return {
     version: 1,
+    updatedAt: Date.now(),
     profile: {
       ownerName: '',
       pinHash: null,
@@ -97,6 +98,7 @@ export function loadState() {
     const state = {
       ...defaults,
       ...parsed,
+      updatedAt: Number(parsed.updatedAt || 0) || Date.now(),
       profile: { ...defaults.profile, ...(parsed.profile || {}) },
       adaptive: { ...defaults.adaptive, ...(parsed.adaptive || {}) },
       stats: {
@@ -139,8 +141,11 @@ export function loadState() {
   }
 }
 
-export function saveState(state) {
+export function saveState(state, { preserveTimestamp = false } = {}) {
   try {
+    if (!preserveTimestamp) {
+      state.updatedAt = Date.now();
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (err) {
     console.error('Failed to save KAGI state:', err);

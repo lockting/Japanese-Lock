@@ -6,7 +6,7 @@
 import { TIER_META } from './curriculum.js';
 import {
   loadState,
-  saveState,
+  saveState as saveLocalState,
   hashPin,
   getTodayKey,
   getYesterdayKey,
@@ -54,6 +54,16 @@ import {
 } from './audio.js';
 import { renderRubyHtml, renderKanjiChipsHtml, hasKanji } from './furigana.js';
 import { KANJI_DATA } from './kanji_data.js';
+import {
+  getSyncToken,
+  setSyncToken,
+  getLastSyncTime,
+  isCloudSyncConfigured,
+  mergeStates,
+  syncWithGitHubGist,
+  encodeSyncCode,
+  decodeSyncCode
+} from './sync.js';
 
 // ============================================================================
 // APP STATE
@@ -91,8 +101,17 @@ let lastDrillId = null;
 // Progress Heatmap state
 let heatmapDim = 'topic'; // 'topic' | 'tier' | 'date'
 
-// PWA install prompt
+// PWA install prompt & Cloud Sync timers
 let deferredInstallPrompt = null;
+let cloudSyncTimer = null;
+let isCloudSyncing = false;
+
+function saveState(nextState, opts = {}) {
+  saveLocalState(nextState, opts);
+  if (!opts.skipCloudSync) {
+    scheduleCloudSync();
+  }
+}
 
 // ============================================================================
 // DOM HELPERS
@@ -135,7 +154,102 @@ function init() {
   bindGlobalInteractions();
   bindGlobalShortcuts();
   registerPwa();
+  requestPersistentStorage();
+  bindCloudSyncLifecycle();
   showLockScreen();
+}
+
+function requestPersistentStorage() {
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+}
+
+function bindCloudSyncLifecycle() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && isUnlocked && isCloudSyncConfigured()) {
+      runCloudSync({ silent: true });
+    }
+  });
+}
+
+function scheduleCloudSync() {
+  if (!isCloudSyncConfigured()) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => {
+    runCloudSync({ silent: true });
+  }, 2200);
+}
+
+async function runCloudSync({ silent = false, tokenOverride = '' } = {}) {
+  if (isCloudSyncing) return false;
+  if (!tokenOverride && !isCloudSyncConfigured()) return false;
+  isCloudSyncing = true;
+  renderSyncStatus('syncing');
+  try {
+    const res = await syncWithGitHubGist(state, { tokenOverride });
+    state = res.state;
+    saveLocalState(state, { preserveTimestamp: true });
+    setActiveElevenLabsVoice(state.prefs.elevenLabsVoiceId);
+    applyTheme(state.prefs.theme || 'light');
+    if (isUnlocked) {
+      renderHeaderAndStatus();
+      if (currentView === 'today') renderTodayView();
+      else if (currentView === 'progress') renderProgressView();
+      else if (currentView === 'vault') renderVaultList();
+    }
+    renderSyncStatus('ok');
+    if (!silent) {
+      showToast(res.pulledRemote ? 'Cloud synced & merged!' : 'Private cloud vault created & synced!');
+    }
+    return true;
+  } catch (err) {
+    renderSyncStatus('error');
+    if (!silent) {
+      showToast(err.message || 'Cloud sync failed. Check your GitHub token (needs gist permission).');
+    }
+    return false;
+  } finally {
+    isCloudSyncing = false;
+  }
+}
+
+function renderSyncStatus(overrideState = '') {
+  const badge = $('sync-status-badge');
+  const lastEl = $('sync-last-time');
+  const input = $('sync-gh-token');
+  const active = isCloudSyncConfigured();
+
+  if (input && !input.value && active) {
+    input.value = getSyncToken();
+  }
+  if (badge) {
+    if (overrideState === 'syncing') {
+      badge.textContent = 'Syncing...';
+      badge.className = 'tag tag-srs-familiar';
+    } else if (overrideState === 'error') {
+      badge.textContent = 'Sync Error';
+      badge.className = 'tag tag-srs-learning';
+    } else if (active) {
+      badge.textContent = 'Cloud Sync Active';
+      badge.className = 'tag tag-srs-mastered';
+    } else {
+      badge.textContent = 'Local Only';
+      badge.className = 'tag';
+    }
+  }
+  if (lastEl) {
+    const lastIso = getLastSyncTime();
+    if (active && lastIso) {
+      const dt = new Date(lastIso);
+      const timeStr = isNaN(dt.getTime()) ? lastIso : dt.toLocaleString();
+      lastEl.textContent = `Last synced: ${timeStr} · Auto-syncs across phone, iPad & desktop.`;
+    } else if (active) {
+      lastEl.textContent = 'Connected. Click "Sync Now" or answer a card to sync.';
+    } else {
+      lastEl.textContent = 'Not synced yet. Paste the same token on your phone & iPad to auto-sync.';
+    }
+  }
 }
 
 function registerPwa() {
@@ -221,6 +335,9 @@ function unlockVault() {
       $('app-shell').classList.remove('hidden');
       renderHeaderAndStatus();
       switchView('today');
+      if (isCloudSyncConfigured()) {
+        runCloudSync({ silent: true });
+      }
     }, 260);
   }, 240);
 }
@@ -313,6 +430,65 @@ function bindLockScreen() {
     state = loadState();
     showLockScreen();
   });
+
+  // Restore existing vault right from First-Time Setup screen (for phone / iPad / PWA)
+  const toggleRestoreBtn = $('btn-toggle-onboarding-restore');
+  const restorePanel = $('onboarding-restore-panel');
+  if (toggleRestoreBtn && restorePanel) {
+    toggleRestoreBtn.addEventListener('click', () => {
+      restorePanel.classList.toggle('hidden');
+    });
+  }
+
+  const ghRestoreBtn = $('btn-onboarding-gh-restore');
+  if (ghRestoreBtn) {
+    ghRestoreBtn.addEventListener('click', async () => {
+      const token = $('onboarding-gh-token').value.trim();
+      if (!token) {
+        showToast('Paste your GitHub token (gist scope) first.');
+        return;
+      }
+      ghRestoreBtn.disabled = true;
+      ghRestoreBtn.textContent = 'Restoring...';
+      try {
+        setSyncToken(token);
+        const ok = await runCloudSync({ silent: true, tokenOverride: token });
+        if (ok && state.profile && state.profile.pinHash) {
+          showToast('Cloud vault restored! Enter your PIN to unlock.');
+          showLockScreen();
+        } else if (ok) {
+          showToast('Token connected, but no cloud vault was found yet. Create your vault above to start syncing.');
+        } else {
+          setSyncToken('');
+          showToast('Could not connect to GitHub. Check your token has gist permission.');
+        }
+      } finally {
+        ghRestoreBtn.disabled = false;
+        ghRestoreBtn.textContent = 'Restore';
+      }
+    });
+  }
+
+  const codeRestoreBtn = $('btn-onboarding-code-restore');
+  if (codeRestoreBtn) {
+    codeRestoreBtn.addEventListener('click', async () => {
+      const raw = $('onboarding-sync-code').value.trim();
+      if (!raw) {
+        showToast('Paste your KAGI Sync Code first.');
+        return;
+      }
+      try {
+        const imported = await decodeSyncCode(raw);
+        state = mergeStates(state, imported);
+        saveLocalState(state, { preserveTimestamp: true });
+        applyTheme(state.prefs.theme || 'light');
+        showToast('Vault restored! Enter your PIN to unlock.');
+        showLockScreen();
+      } catch (err) {
+        showToast(err.message || 'Invalid Sync Code.');
+      }
+    });
+  }
 }
 
 // ============================================================================
@@ -2123,6 +2299,108 @@ function bindProgressSettings() {
     });
   }
 
+  // Cross-Device Cloud Sync (Private GitHub Gist)
+  const btnSyncConnect = $('btn-sync-connect');
+  if (btnSyncConnect) {
+    btnSyncConnect.addEventListener('click', async () => {
+      const token = $('sync-gh-token').value.trim();
+      if (!token) {
+        showToast('Paste your GitHub token (gist scope) first.');
+        return;
+      }
+      btnSyncConnect.disabled = true;
+      btnSyncConnect.textContent = 'Connecting...';
+      try {
+        setSyncToken(token);
+        const ok = await runCloudSync({ silent: false, tokenOverride: token });
+        if (!ok) setSyncToken('');
+        renderSyncStatus();
+      } finally {
+        btnSyncConnect.disabled = false;
+        btnSyncConnect.textContent = 'Connect & Sync';
+      }
+    });
+  }
+
+  const btnSyncNow = $('btn-sync-now');
+  if (btnSyncNow) {
+    btnSyncNow.addEventListener('click', async () => {
+      const token = $('sync-gh-token').value.trim() || getSyncToken();
+      if (!token) {
+        showToast('Enter your GitHub token first.');
+        return;
+      }
+      setSyncToken(token);
+      btnSyncNow.disabled = true;
+      btnSyncNow.textContent = 'Syncing...';
+      try {
+        await runCloudSync({ silent: false, tokenOverride: token });
+      } finally {
+        btnSyncNow.disabled = false;
+        btnSyncNow.textContent = 'Sync Now';
+      }
+    });
+  }
+
+  const btnSyncDisconnect = $('btn-sync-disconnect');
+  if (btnSyncDisconnect) {
+    btnSyncDisconnect.addEventListener('click', () => {
+      setSyncToken('');
+      const inp = $('sync-gh-token');
+      if (inp) inp.value = '';
+      renderSyncStatus();
+      showToast('Disconnected cloud sync (your local progress is kept).');
+    });
+  }
+
+  // Quick Sync Code (Copy-Paste Transfer)
+  const btnCopyCode = $('btn-copy-sync-code');
+  if (btnCopyCode) {
+    btnCopyCode.addEventListener('click', async () => {
+      try {
+        const code = await encodeSyncCode(state);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+          showToast('Sync Code copied! Paste it on your phone or iPad.');
+        } else {
+          const inp = $('sync-code-input');
+          if (inp) {
+            inp.value = code;
+            inp.select();
+          }
+          showToast('Sync Code generated in the box — copy & paste it to your other device.');
+        }
+      } catch {
+        showToast('Could not generate Sync Code.');
+      }
+    });
+  }
+
+  const btnApplyCode = $('btn-apply-sync-code');
+  if (btnApplyCode) {
+    btnApplyCode.addEventListener('click', async () => {
+      const inp = $('sync-code-input');
+      const raw = inp ? inp.value.trim() : '';
+      if (!raw) {
+        showToast('Paste a KAGI Sync Code first.');
+        return;
+      }
+      try {
+        const incoming = await decodeSyncCode(raw);
+        state = mergeStates(state, incoming);
+        saveState(state);
+        setActiveElevenLabsVoice(state.prefs.elevenLabsVoiceId);
+        applyTheme(state.prefs.theme || 'light');
+        if (inp) inp.value = '';
+        renderHeaderAndStatus();
+        renderProgressView();
+        showToast('Sync Code merged cleanly across devices!');
+      } catch (err) {
+        showToast(err.message || 'Invalid Sync Code.');
+      }
+    });
+  }
+
   $('pref-romaji').addEventListener('change', (e) => {
     state.prefs.showRomaji = e.target.checked;
     saveState(state);
@@ -2494,6 +2772,7 @@ function renderProgressView() {
   );
   levelSelect.value = String(closestOption);
 
+  renderSyncStatus();
   renderElevenLabsStatus();
 }
 
