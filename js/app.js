@@ -54,6 +54,7 @@ import {
 } from './audio.js';
 import { renderRubyHtml, renderKanjiChipsHtml, hasKanji } from './furigana.js';
 import { KANJI_DATA } from './kanji_data.js';
+import { CONJUGATION_DECK, WORD_TYPE_LABELS } from './conjugation.js';
 import {
   getSyncToken,
   setSyncToken,
@@ -90,13 +91,17 @@ let dailyCurrentQuestion = null;
 let dailyAnswered = false;
 
 // Grammar & Sentence Structuring state
-let grammarMode = 'builder'; // 'builder' | 'drill' | 'guide'
+let grammarMode = 'builder'; // 'builder' | 'drill' | 'conjugation' | 'guide'
 let grammarLevelFilter = 'all';
 let grammarDueFirst = true;
 let builderIndex = 0;
 let drillIndex = 0;
 let lastBuilderId = null;
 let lastDrillId = null;
+let conjGroupFilter = 'all'; // 'all' | 'verb' | 'i_adj' | 'na_adj'
+let conjInputMode = 'choice'; // 'choice' | 'typing'
+let conjIndex = 0;
+let lastConjId = null;
 
 // Progress Heatmap state
 let heatmapDim = 'topic'; // 'topic' | 'tier' | 'date'
@@ -552,7 +557,7 @@ function switchView(viewName) {
 }
 
 function getAllGrammarItems() {
-  return [...SENTENCE_BUILDERS, ...GRAMMAR_DRILLS];
+  return [...SENTENCE_BUILDERS, ...GRAMMAR_DRILLS, ...CONJUGATION_DECK];
 }
 
 function renderHeaderAndStatus() {
@@ -785,6 +790,10 @@ function renderTodayView() {
         <span class="setting-desc">Jump straight into active production</span>
       </div>
       <div class="quick-modes-grid">
+        <button type="button" class="quick-mode-btn js-queue-action" data-action="conjugation">
+          <span class="quick-mode-title">Word Forms (Conjugation)</span>
+          <span class="quick-mode-desc">Drill 食べる→食べて, u-verbs, い/な-adjectives</span>
+        </button>
         <button type="button" class="quick-mode-btn js-queue-action" data-action="dictation">
           <span class="quick-mode-title">Listening Dictation</span>
           <span class="quick-mode-desc">Hear spoken Japanese, then type what you hear</span>
@@ -857,6 +866,12 @@ function renderTodayView() {
       } else if (action === 'speaking') {
         studyFocus = null;
         setStudyModeAndGo('speaking');
+      } else if (action === 'conjugation') {
+        grammarMode = 'conjugation';
+        document.querySelectorAll('[data-grammar-mode]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.grammarMode === 'conjugation');
+        });
+        switchView('grammar');
       } else if (action === 'builder') {
         grammarMode = 'builder';
         document.querySelectorAll('[data-grammar-mode]').forEach((b) => {
@@ -877,12 +892,14 @@ function renderTodayView() {
       const type = btn.dataset.type;
       if (type === 'grammar') {
         const isBuilder = SENTENCE_BUILDERS.some((b) => b.id === id);
-        grammarMode = isBuilder ? 'builder' : 'drill';
+        const isConj = CONJUGATION_DECK.some((c) => c.id === id);
+        grammarMode = isBuilder ? 'builder' : isConj ? 'conjugation' : 'drill';
         document.querySelectorAll('[data-grammar-mode]').forEach((b) => {
           b.classList.toggle('active', b.dataset.grammarMode === grammarMode);
         });
         switchView('grammar');
         if (isBuilder) renderSentenceBuilder(id);
+        else if (isConj) renderConjugationQuiz(id);
         else renderGrammarDrill(id);
       } else {
         const target = getAllItems(state).find((i) => i.id === id);
@@ -1759,6 +1776,8 @@ function renderGrammarView() {
     renderSentenceBuilder();
   } else if (grammarMode === 'drill') {
     renderGrammarDrill();
+  } else if (grammarMode === 'conjugation') {
+    renderConjugationQuiz();
   } else {
     renderGrammarBlueprint();
   }
@@ -2109,6 +2128,252 @@ function renderGrammarDrill(specificId = null) {
       nextBtn.focus();
     });
   });
+}
+
+function renderConjugationQuiz(specificId = null) {
+  const stage = $('grammar-stage');
+  let pool = getFilteredGrammarList(CONJUGATION_DECK);
+  if (conjGroupFilter !== 'all') {
+    const byGroup = pool.filter((x) => x.wordGroup === conjGroupFilter);
+    if (byGroup.length) pool = byGroup;
+  }
+
+  const item = specificId
+    ? CONJUGATION_DECK.find((x) => x.id === specificId) || pool[0]
+    : grammarDueFirst
+    ? selectNextGrammarItem(state, pool, { lastId: lastConjId, dueFirst: true })
+    : pool[conjIndex % pool.length];
+  if (!item) return;
+  lastConjId = item.id;
+
+  const gRec = getGrammarRecord(state, item.id);
+  const gStatusLabel = gRec.status === 'new' ? 'New' : gRec.status.charAt(0).toUpperCase() + gRec.status.slice(1);
+  const dueConjCount = getDueGrammarItems(state, pool).length;
+  const typeLabel = WORD_TYPE_LABELS[item.wordType] || item.wordType;
+  const options = [...item.options].sort(() => Math.random() - 0.5);
+  let answered = false;
+
+  const interactionHtml =
+    conjInputMode === 'typing'
+      ? `
+        <form class="typing-form js-conj-form" autocomplete="off">
+          <input type="text" class="typing-input jp-text js-conj-input" placeholder="Type the ${escapeHtml(item.formShort)} in kana or kanji (e.g., たべて or 食べて)..." autocapitalize="none" spellcheck="false" required>
+          <button type="submit" class="btn btn-primary">Check</button>
+        </form>
+        <div class="typing-hint-row">
+          <span>Press <strong>Enter</strong> to check</span>
+          <button type="button" class="btn btn-ghost btn-sm js-conj-skip">Show Answer</button>
+        </div>
+      `
+      : `
+        <div class="options-grid">
+          ${options
+            .map(
+              (opt, idx) => `
+            <button type="button" class="option-btn js-conj-opt" data-val="${escapeHtml(opt)}">
+              <span class="option-key">${idx + 1}</span>
+              <span class="option-text jp-text">${escapeHtml(opt)}</span>
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+      `;
+
+  stage.innerHTML = `
+    <div class="conj-filters">
+      <div class="mode-pills" role="group" aria-label="Word type filter">
+        <button type="button" class="mode-pill ${conjGroupFilter === 'all' ? 'active' : ''}" data-conj-group="all">All (${CONJUGATION_DECK.length})</button>
+        <button type="button" class="mode-pill ${conjGroupFilter === 'verb' ? 'active' : ''}" data-conj-group="verb">Verbs (Ru &amp; U)</button>
+        <button type="button" class="mode-pill ${conjGroupFilter === 'i_adj' ? 'active' : ''}" data-conj-group="i_adj">い-Adj</button>
+        <button type="button" class="mode-pill ${conjGroupFilter === 'na_adj' ? 'active' : ''}" data-conj-group="na_adj">な-Adj</button>
+      </div>
+      <div class="mode-pills" role="group" aria-label="Answer style">
+        <button type="button" class="mode-pill ${conjInputMode === 'choice' ? 'active' : ''}" data-conj-input="choice">Choices</button>
+        <button type="button" class="mode-pill ${conjInputMode === 'typing' ? 'active' : ''}" data-conj-input="typing">Type It</button>
+      </div>
+    </div>
+
+    <article class="question-card enter">
+      <div class="question-meta">
+        <div class="meta-tags">
+          <span class="tag tag-tier">${escapeHtml(item.level)}</span>
+          <span class="tag tag-srs-${escapeHtml(gRec.status)}">${escapeHtml(gStatusLabel)}</span>
+          <span class="tag">${escapeHtml(typeLabel)}</span>
+          ${item.isClassNote ? '<span class="tag tag-srs-familiar">Class Note</span>' : ''}
+          ${dueConjCount ? `<span class="tag">${dueConjCount} due</span>` : ''}
+        </div>
+        <div class="audio-controls">
+          <button type="button" class="audio-btn js-conj-speak-base" data-slow="false" title="Hear dictionary form">
+            <span class="audio-play-icon" aria-hidden="true">▶</span><span>Base</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="prompt-area">
+        <div class="prompt-target-badge is-reading">${escapeHtml(item.formLabel)}</div>
+        <div class="conj-base-row">
+          <span class="prompt-japanese" style="margin:0;">
+            ${renderRubyHtml(item.baseJp, item.baseKana, { showByDefault: !!state.prefs.showFurigana, interactive: true })}
+          </span>
+          <span class="conj-arrow" aria-hidden="true">→</span>
+          <span id="conj-blank" class="drill-blank">?</span>
+        </div>
+        <div class="prompt-sub">
+          <strong>${escapeHtml(item.en)}</strong> · <span>${escapeHtml(item.formHint)}</span>
+        </div>
+      </div>
+
+      <div class="interaction-area">
+        ${interactionHtml}
+      </div>
+
+      <div id="conj-feedback"></div>
+    </article>
+  `;
+
+  stage.querySelectorAll('[data-conj-group]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      conjGroupFilter = btn.dataset.conjGroup;
+      conjIndex = 0;
+      lastConjId = null;
+      renderConjugationQuiz();
+    });
+  });
+
+  stage.querySelectorAll('[data-conj-input]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      conjInputMode = btn.dataset.conjInput;
+      renderConjugationQuiz(item.id);
+    });
+  });
+
+  stage.querySelector('.js-conj-speak-base').addEventListener('click', () => {
+    speakJapanese(item.baseKana, { slow: false });
+  });
+
+  const finishConjugation = (isCorrect, userResponse) => {
+    if (answered) return;
+    answered = true;
+
+    const blank = $('conj-blank');
+    if (blank) {
+      blank.textContent = item.answerJp;
+      if (isCorrect) blank.classList.add('filled-correct');
+    }
+
+    updateStreakOnAnswer();
+    if (isCorrect) {
+      state.stats.totalCorrect += 1;
+    } else {
+      logTodayMistake({
+        id: item.id,
+        type: 'grammar',
+        jp: `${item.baseJp} → ${item.answerJp}`,
+        reading: item.answerKana,
+        meaning: `${item.formShort} of ${item.baseJp} (${item.en})`,
+        userResponse
+      });
+    }
+
+    const nextRec = recordGrammarAnswer(state, item.id, isCorrect);
+    saveState(state);
+    renderHeaderAndStatus();
+
+    playTone(isCorrect ? 'correct' : 'wrong', state.prefs.soundFx);
+    if (state.prefs.autoAudio) {
+      setTimeout(() => speakJapanese(item.answerKana, { slow: false }), 200);
+    }
+
+    const chainHtml = item.chain
+      .map((step) => {
+        const isCurrent = step === item.answerJp;
+        return `<span class="conj-chain-step ${isCurrent ? 'is-active' : ''}">${escapeHtml(step)}</span>`;
+      })
+      .join('<span class="conj-chain-sep">→</span>');
+
+    const kanjiChipsHtml = renderKanjiChipsHtml(item.baseJp, KANJI_DATA);
+    const fb = $('conj-feedback');
+    fb.innerHTML = `
+      <div class="feedback-panel ${isCorrect ? 'is-correct' : 'is-wrong'}">
+        <div class="feedback-header">
+          <span class="feedback-verdict">
+            ${isCorrect ? '✓ Exact form!' : `✕ Correct form: ${escapeHtml(item.answerJp)} (${escapeHtml(item.answerKana)})`}
+          </span>
+        </div>
+        <div class="conj-chain">${chainHtml}</div>
+        <div class="feedback-note">${escapeHtml(item.rule)}</div>
+        ${kanjiChipsHtml}
+        <div class="feedback-footer">
+          <span class="srs-schedule-info">Grammar SRS: ${escapeHtml(formatNextReview(nextRec.intervalMins))}</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm js-conj-replay">
+              <span class="audio-play-icon" aria-hidden="true">▶</span><span>Hear Form</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm js-conj-next">Next Form ↵</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    fb.querySelector('.js-conj-replay').addEventListener('click', () => {
+      speakJapanese(item.answerKana, { slow: false });
+    });
+    const nextBtn = fb.querySelector('.js-conj-next');
+    nextBtn.addEventListener('click', () => {
+      conjIndex += 1;
+      renderConjugationQuiz();
+    });
+    nextBtn.focus();
+  };
+
+  // Wire choice options
+  stage.querySelectorAll('.js-conj-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      const val = btn.dataset.val;
+      const isCorrect = val === item.answerJp;
+      stage.querySelectorAll('.js-conj-opt').forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.val === item.answerJp) b.classList.add('correct');
+        else if (b === btn && !isCorrect) b.classList.add('wrong');
+      });
+      finishConjugation(isCorrect, val);
+    });
+  });
+
+  // Wire typing form
+  const form = stage.querySelector('.js-conj-form');
+  if (form) {
+    const input = form.querySelector('.js-conj-input');
+    setTimeout(() => input.focus(), 40);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (answered || input.disabled) return;
+      const val = input.value.trim();
+      if (!val) return;
+      const clean = (s) => String(s || '').trim().replace(/\s+/g, '');
+      const isCorrect = clean(val) === clean(item.answerJp) || clean(val) === clean(item.answerKana);
+      input.disabled = true;
+      input.classList.add(isCorrect ? 'correct' : 'wrong');
+      form.querySelector('button[type="submit"]').disabled = true;
+      const skipBtn = stage.querySelector('.js-conj-skip');
+      if (skipBtn) skipBtn.disabled = true;
+      finishConjugation(isCorrect, val);
+    });
+
+    const skipBtn = stage.querySelector('.js-conj-skip');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', () => {
+        if (answered || input.disabled) return;
+        input.disabled = true;
+        input.classList.add('wrong');
+        form.querySelector('button[type="submit"]').disabled = true;
+        skipBtn.disabled = true;
+        finishConjugation(false, '(skipped)');
+      });
+    }
+  }
 }
 
 function renderGrammarBlueprint() {

@@ -1800,7 +1800,7 @@ textarea:focus-visible {
 
 .quick-modes-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
 
@@ -2286,6 +2286,65 @@ textarea:focus-visible {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   text-align: left;
+}
+
+/* ==========================================================================
+   WORD FORMS / CONJUGATION TRAINER
+   ========================================================================== */
+
+.conj-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.conj-base-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 10px;
+}
+
+.conj-arrow {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.conj-chain {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-jp-sans);
+  font-size: 0.9rem;
+}
+
+.conj-chain-step {
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--ink-secondary);
+}
+
+.conj-chain-step.is-active {
+  background: var(--vermilion-soft);
+  color: var(--vermilion);
+  font-weight: 700;
+}
+
+.conj-chain-sep {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
 }
 
 /* ==========================================================================
