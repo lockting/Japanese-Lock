@@ -62,6 +62,7 @@ export function createDefaultState() {
       dailyUnlockedDate: null,
       todayAnswered: 0,
       todayDate: getTodayKey(),
+      todayMistakes: [], // { id, type: 'vocab'|'grammar', jp, reading, meaning, userResponse, at }
       totalAnswered: 0,
       totalCorrect: 0
     },
@@ -71,14 +72,18 @@ export function createDefaultState() {
       showFurigana: false,
       autoAudio: true,
       soundFx: true,
+      dailyGoal: 15,
       elevenLabsVoiceId: 'EXAVITQu4vr4xnSDxMaL', // Sarah (Multilingual v2)
       modes: {
         mcq: true,
         typing: true,
-        listening: true
+        listening: true,
+        dictation: true,
+        speaking: true
       }
     },
     srs: {}, // itemId -> { ease, intervalMins, reps, lapses, dueAt, status, lastReviewed }
+    grammarSrs: {}, // grammarId -> { ease, intervalMins, reps, lapses, dueAt, status, lastReviewed }
     customItems: [] // user's own Japanese cards
   };
 }
@@ -94,13 +99,20 @@ export function loadState() {
       ...parsed,
       profile: { ...defaults.profile, ...(parsed.profile || {}) },
       adaptive: { ...defaults.adaptive, ...(parsed.adaptive || {}) },
-      stats: { ...defaults.stats, ...(parsed.stats || {}) },
+      stats: {
+        ...defaults.stats,
+        ...(parsed.stats || {}),
+        todayMistakes: Array.isArray(parsed.stats && parsed.stats.todayMistakes)
+          ? parsed.stats.todayMistakes
+          : []
+      },
       prefs: {
         ...defaults.prefs,
         ...(parsed.prefs || {}),
         modes: { ...defaults.prefs.modes, ...((parsed.prefs && parsed.prefs.modes) || {}) }
       },
       srs: parsed.srs || {},
+      grammarSrs: parsed.grammarSrs || {},
       customItems: Array.isArray(parsed.customItems) ? parsed.customItems : []
     };
 
@@ -109,6 +121,7 @@ export function loadState() {
     if (state.stats.todayDate !== today) {
       state.stats.todayDate = today;
       state.stats.todayAnswered = 0;
+      state.stats.todayMistakes = [];
     }
 
     // Check if streak expired (missed yesterday and not studied today)

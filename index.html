@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>鍵 KAGI — Personal Japanese Lock & Adaptive Study</title>
   <meta name="description" content="A private, personalized Japanese learning website with PIN lock, daily unlock challenges, adaptive spaced repetition, typing recall, and spoken Japanese audio.">
+  <meta name="theme-color" content="#c83e2b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="鍵 KAGI">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
@@ -103,7 +110,8 @@
       </div>
 
       <nav class="nav-tabs" aria-label="Primary Navigation">
-        <button id="tab-study" class="nav-tab active" data-view="study">
+        <button id="tab-today" class="nav-tab active" data-view="today">Today</button>
+        <button id="tab-study" class="nav-tab" data-view="study">
           Study
           <span id="badge-due" class="tab-badge hidden">0</span>
         </button>
@@ -111,7 +119,10 @@
           Daily Lock
           <span id="badge-daily" class="tab-badge">Locked</span>
         </button>
-        <button id="tab-grammar" class="nav-tab" data-view="grammar">Grammar</button>
+        <button id="tab-grammar" class="nav-tab" data-view="grammar">
+          Grammar
+          <span id="badge-grammar-due" class="tab-badge hidden">0</span>
+        </button>
         <button id="tab-vault" class="nav-tab" data-view="vault">My Vault</button>
         <button id="tab-progress" class="nav-tab" data-view="progress">Progress</button>
       </nav>
@@ -131,9 +142,18 @@
 
     <main>
       <!-- ================================================================
+           VIEW 0: TODAY DASHBOARD (Review Queue, Today's Mistakes, Streak Goal)
+           ================================================================ -->
+      <section id="view-today" class="view-section">
+        <div id="today-dashboard" class="today-dashboard">
+          <!-- Dynamically rendered by app.js -->
+        </div>
+      </section>
+
+      <!-- ================================================================
            VIEW 1: CONTINUOUS ADAPTIVE STUDY ("Keep Testing Me")
            ================================================================ -->
-      <section id="view-study" class="view-section">
+      <section id="view-study" class="view-section hidden">
         <div class="status-strip">
           <div class="status-metrics">
             <div class="metric-item">
@@ -160,11 +180,18 @@
             <button type="button" class="mode-pill" data-mode-filter="mcq">Choices</button>
             <button type="button" class="mode-pill" data-mode-filter="typing">Typing</button>
             <button type="button" class="mode-pill" data-mode-filter="listening">Listening</button>
+            <button type="button" class="mode-pill" data-mode-filter="dictation">Dictation</button>
+            <button type="button" class="mode-pill" data-mode-filter="speaking">Speaking</button>
             <button type="button" class="mode-pill" data-mode-filter="weak">Weak Spots</button>
           </div>
         </div>
 
         <div class="quiz-stage">
+          <div id="study-focus-banner" class="focus-banner hidden">
+            <span id="study-focus-label" class="focus-banner-text"></span>
+            <button id="btn-clear-focus" type="button" class="btn btn-ghost btn-sm">Clear Focus ✕</button>
+          </div>
+
           <div id="study-daily-banner" class="daily-banner">
             <div class="daily-banner-text">
               <span id="study-daily-title" class="daily-banner-title">Today's Japanese Lock is still sealed</span>
@@ -201,12 +228,17 @@
               <button type="button" class="mode-pill" data-grammar-mode="drill">Particle &amp; Grammar Drills</button>
               <button type="button" class="mode-pill" data-grammar-mode="guide">Sentence Blueprint</button>
             </div>
-            <select id="grammar-level-filter" class="select-input" style="width:auto; padding:6px 12px; font-size:0.84rem;">
-              <option value="all">All Levels (N5–N3)</option>
-              <option value="N5">JLPT N5</option>
-              <option value="N4">JLPT N4</option>
-              <option value="N3">JLPT N3</option>
-            </select>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button type="button" id="btn-grammar-srs-toggle" class="mode-pill active" title="Prioritize due &amp; weak grammar items using SRS">
+                SRS Queue: On
+              </button>
+              <select id="grammar-level-filter" class="select-input" style="width:auto; padding:6px 12px; font-size:0.84rem;">
+                <option value="all">All Levels (N5–N3)</option>
+                <option value="N5">JLPT N5</option>
+                <option value="N4">JLPT N4</option>
+                <option value="N3">JLPT N3</option>
+              </select>
+            </div>
           </div>
 
           <div id="grammar-stage">
@@ -321,6 +353,23 @@
         </div>
 
         <div class="panel-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <h2 style="margin:0;">Weak-Spot Heatmap</h2>
+            <div class="mode-pills" role="group" aria-label="Heatmap grouping">
+              <button type="button" class="mode-pill active" data-heatmap-dim="topic">By Topic</button>
+              <button type="button" class="mode-pill" data-heatmap-dim="tier">By Tier</button>
+              <button type="button" class="mode-pill" data-heatmap-dim="date">By Class Date</button>
+            </div>
+          </div>
+          <p class="setting-desc" style="margin:0 0 14px;">
+            Click any cell to launch a focused study session on that group. Warmer cells need more reinforcement.
+          </p>
+          <div id="weak-heatmap" class="heatmap-grid">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+
+        <div class="panel-card">
           <h2>Mastery by Tier</h2>
           <div id="tier-bars" class="tier-bars">
             <!-- Rendered by app.js -->
@@ -330,6 +379,19 @@
         <div class="panel-card">
           <h2>Personal Study Settings</h2>
           <div class="settings-list">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Daily Answer Goal</div>
+                <div class="setting-desc">Target number of answers per day shown on your Today dashboard</div>
+              </div>
+              <select id="pref-daily-goal" class="select-input" style="width:auto;">
+                <option value="10">10 / day · Light</option>
+                <option value="15">15 / day · Steady</option>
+                <option value="25">25 / day · Focused</option>
+                <option value="40">40 / day · Intensive</option>
+              </select>
+            </div>
+
             <div class="setting-row">
               <div>
                 <div class="setting-title">Show Romaji Hints</div>
@@ -343,8 +405,8 @@
 
             <div class="setting-row">
               <div>
-                <div class="setting-title">Show Kana Reading Hints</div>
-                <div class="setting-desc">Show hiragana reading under kanji during multiple-choice questions</div>
+                <div class="setting-title">Show Furigana Above Kanji</div>
+                <div class="setting-desc">Show ruby furigana above kanji by default (you can always tap any kanji to toggle furigana)</div>
               </div>
               <label class="switch">
                 <input id="pref-furigana" type="checkbox">
@@ -421,8 +483,12 @@
         </div>
 
         <div class="panel-card">
-          <h2>Personal Vault Security &amp; Backup</h2>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <h2 style="margin:0;">Personal Vault Security, Backup &amp; Offline App</h2>
+            <span id="pwa-status-badge" class="tag">Offline Ready</span>
+          </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-install-pwa" type="button" class="btn btn-primary btn-sm hidden">Install KAGI App</button>
             <button id="btn-change-pin" type="button" class="btn btn-secondary btn-sm">Change PIN</button>
             <button id="btn-export-data" type="button" class="btn btn-secondary btn-sm">Export Backup (.json)</button>
             <button id="btn-import-data" type="button" class="btn btn-secondary btn-sm">Import Backup</button>
@@ -432,6 +498,18 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- ====================================================================
+       KANJI DETAIL MODAL (Radicals, Components, Readings & Example Words)
+       ==================================================================== -->
+  <div id="kanji-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="kanji-modal-title">
+    <div class="modal-card kanji-modal-card">
+      <button id="kanji-modal-close" type="button" class="icon-btn modal-close-btn" aria-label="Close kanji details">✕</button>
+      <div id="kanji-modal-body">
+        <!-- Dynamically rendered by app.js -->
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

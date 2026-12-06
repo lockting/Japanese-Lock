@@ -1584,6 +1584,695 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
+   RUBY FURIGANA (TAP-TO-TOGGLE) & AUDIO ICON SPACING
+   ========================================================================== */
+
+.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.audio-play-icon {
+  font-size: 0.72em;
+  line-height: 1;
+}
+
+.kagi-ruby {
+  ruby-position: over;
+  ruby-align: center;
+}
+
+.kagi-ruby.is-interactive {
+  cursor: pointer;
+  border-bottom: 1.5px dotted var(--border-strong);
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.kagi-ruby.is-interactive:hover {
+  border-bottom-color: var(--vermilion);
+}
+
+.kagi-ruby rt {
+  font-family: var(--font-jp-sans);
+  font-size: 0.42em;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  opacity: 0;
+  user-select: none;
+  transition: opacity 0.18s var(--ease-out);
+}
+
+.kagi-ruby.rt-visible rt {
+  opacity: 1;
+}
+
+.furigana-hint-cue {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+/* ==========================================================================
+   TODAY DASHBOARD
+   ========================================================================== */
+
+.today-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.today-hero {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 26px 26px 24px;
+  box-shadow: var(--shadow-md);
+}
+
+.today-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.today-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--brass);
+  margin-bottom: 4px;
+}
+
+.today-heading {
+  font-family: var(--font-jp-display);
+  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink-primary);
+}
+
+.today-streak-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--vermilion-soft);
+  border: 1px solid hsla(7, 68%, 48%, 0.22);
+}
+
+.today-streak-pill.is-open {
+  background: var(--matcha-soft);
+  border-color: hsla(146, 36%, 34%, 0.25);
+}
+
+.today-streak-num {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--vermilion);
+}
+
+.today-streak-pill.is-open .today-streak-num {
+  color: var(--matcha);
+}
+
+.today-streak-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.goal-block {
+  margin-bottom: 18px;
+}
+
+.goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  margin-bottom: 8px;
+}
+
+.goal-title {
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.goal-track {
+  height: 10px;
+}
+
+.today-hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.queue-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.queue-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 16px 16px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-out), border-color 0.16s, box-shadow 0.16s;
+}
+
+.queue-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--vermilion);
+  box-shadow: var(--shadow-md);
+}
+
+.queue-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.queue-value {
+  font-family: var(--font-mono);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin: 4px 0 2px;
+}
+
+.queue-value.accent { color: var(--vermilion); }
+.queue-value.indigo { color: var(--indigo); }
+.queue-value.brass { color: var(--brass); }
+.queue-value.matcha { color: var(--matcha); }
+
+.queue-sub {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.today-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.quick-modes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.quick-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.12s;
+}
+
+.quick-mode-btn:hover {
+  border-color: var(--indigo);
+  background: var(--bg-surface);
+  transform: translateY(-1px);
+}
+
+.quick-mode-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.quick-mode-desc {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.mistakes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mistake-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.mistake-jp {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 2px;
+}
+
+.mistake-meaning {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.mistake-yours {
+  font-size: 0.76rem;
+  color: var(--vermilion);
+  margin-top: 2px;
+}
+
+.mistake-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.today-empty {
+  padding: 18px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+/* ==========================================================================
+   FOCUS BANNER & SPEAKING SHADOWING
+   ========================================================================== */
+
+.focus-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--indigo-soft);
+  border: 1px solid hsla(216, 48%, 34%, 0.25);
+}
+
+.focus-banner-text {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--indigo);
+}
+
+.speaking-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+}
+
+.speaking-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.speaking-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  font-size: 0.96rem;
+}
+
+.speaking-mic-btn.is-recording {
+  background: var(--vermilion);
+  animation: pulseRing 1.3s infinite;
+}
+
+.speaking-unsupported {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  background: var(--bg-elevated);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.speaking-live {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.speaking-transcript-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.speaking-transcript {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 6px;
+}
+
+.speaking-self-grade {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  width: 100%;
+}
+
+/* ==========================================================================
+   KANJI CHIPS & KANJI DETAIL MODAL
+   ========================================================================== */
+
+.kanji-chip-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.kanji-chip-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-right: 2px;
+}
+
+.kanji-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-jp-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s, transform 0.12s;
+}
+
+.kanji-chip:hover {
+  border-color: var(--vermilion);
+  background: var(--vermilion-soft);
+  color: var(--vermilion);
+  transform: translateY(-1px);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: hsla(30, 12%, 8%, 0.56);
+  backdrop-filter: blur(4px);
+  animation: fadeSlide 0.18s var(--ease-out);
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 24px 24px 22px;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.kanji-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 18px;
+  padding-right: 36px;
+}
+
+.kanji-hero-glyph {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-strong);
+  font-family: var(--font-jp-display);
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--vermilion);
+}
+
+.kanji-modal-meanings {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.kanji-section {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.kanji-section-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.kanji-readings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.kanji-sub-label {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+  margin-bottom: 5px;
+}
+
+.reading-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reading-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-jp-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.reading-pill.on {
+  background: var(--indigo-soft);
+  color: var(--indigo);
+}
+
+.reading-pill.kun {
+  background: var(--matcha-soft);
+  color: var(--matcha);
+}
+
+.kanji-comp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.kanji-comp-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-jp-display);
+  font-size: 1.2rem;
+  color: var(--ink-primary);
+}
+
+.kanji-comp-pill.is-clickable {
+  cursor: pointer;
+}
+
+.kanji-comp-pill.is-clickable:hover {
+  border-color: var(--vermilion);
+  color: var(--vermilion);
+}
+
+.kanji-rad-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kanji-examples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kanji-example-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+/* ==========================================================================
+   WEAK-SPOT HEATMAP
+   ========================================================================== */
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.heatmap-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-out), border-color 0.15s, box-shadow 0.15s;
+}
+
+.heatmap-cell:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--ink-primary);
+}
+
+.heatmap-cell.heat-hot {
+  background: var(--vermilion-soft);
+  border-color: hsla(7, 68%, 48%, 0.38);
+}
+
+.heatmap-cell.heat-warm {
+  background: var(--brass-soft);
+  border-color: hsla(38, 52%, 44%, 0.35);
+}
+
+.heatmap-cell.heat-cool {
+  background: var(--matcha-soft);
+  border-color: hsla(146, 36%, 34%, 0.35);
+}
+
+.heatmap-cell-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.heatmap-cell-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.heatmap-cell-count {
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
+.heatmap-cell-status {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.heatmap-cell.heat-hot .heatmap-cell-status { color: var(--vermilion); }
+.heatmap-cell.heat-warm .heatmap-cell-status { color: var(--brass); }
+.heatmap-cell.heat-cool .heatmap-cell-status { color: var(--matcha); }
+
+/* ==========================================================================
    ANIMATIONS & RESPONSIVE
    ========================================================================== */
 
@@ -1632,14 +2321,30 @@ textarea:focus-visible {
   .nav-tabs {
     order: 3;
     width: 100%;
-    justify-content: space-between;
+    overflow-x: auto;
+    justify-content: flex-start;
+    gap: 4px;
+    padding-bottom: 2px;
   }
 
   .nav-tab {
-    flex: 1;
+    flex: 0 0 auto;
     justify-content: center;
-    padding: 8px 6px;
-    font-size: 0.82rem;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .queue-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .quick-modes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kanji-readings-grid {
+    grid-template-columns: 1fr;
   }
 
   .question-card {

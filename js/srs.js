@@ -109,10 +109,17 @@ export function getWeakItems(state) {
 /**
  * Selects the best next item for adaptive continuous testing.
  */
-export function selectNextItem(state, { lastItemId = null, focusWeakOnly = false, focusClassOnly = false } = {}) {
-  const all = focusClassOnly
+export function selectNextItem(
+  state,
+  { lastItemId = null, focusWeakOnly = false, focusClassOnly = false, filterFn = null } = {}
+) {
+  let all = focusClassOnly
     ? getAllItems(state).filter((i) => i.isClassNote)
     : getAllItems(state);
+  if (typeof filterFn === 'function') {
+    const filtered = all.filter(filterFn);
+    if (filtered.length) all = filtered;
+  }
   if (!all.length) return null;
 
   const now = Date.now();
@@ -216,7 +223,7 @@ export function buildDailyLockSet(state) {
 }
 
 /**
- * Generates an interactive question (MCQ, Typing Recall, or Audio Listening)
+ * Generates an interactive question (MCQ, Typing Recall, Listening, Dictation, or Speaking)
  */
 export function buildQuestion(item, state, forcedMode = null) {
   const all = getAllItems(state);
@@ -229,7 +236,13 @@ export function buildQuestion(item, state, forcedMode = null) {
   if (prefs.listening) enabledModes.push('listening');
   if (!enabledModes.length) enabledModes.push('mcq');
 
-  let mode = forcedMode && enabledModes.includes(forcedMode) ? forcedMode : null;
+  let mode = null;
+  if (forcedMode === 'dictation' || forcedMode === 'speaking') {
+    mode = forcedMode;
+  } else if (forcedMode && enabledModes.includes(forcedMode)) {
+    mode = forcedMode;
+  }
+
   if (!mode) {
     // Adaptive mode selection:
     // New items favor MCQ or Listening; items with reps >= 1 bring in Typing Recall to lock in memory
@@ -242,9 +255,25 @@ export function buildQuestion(item, state, forcedMode = null) {
     }
   }
 
-  // Listening doesn't work well if the item has no Japanese text
-  if (mode === 'listening' && !item.jp) {
+  // Listening / Dictation / Speaking need Japanese text
+  if ((mode === 'listening' || mode === 'dictation' || mode === 'speaking') && !item.jp) {
     mode = 'mcq';
+  }
+
+  if (mode === 'dictation') {
+    return {
+      item,
+      mode: 'dictation',
+      instruction: 'Listen carefully & type the Japanese you hear (kana, kanji, or romaji)'
+    };
+  }
+
+  if (mode === 'speaking') {
+    return {
+      item,
+      mode: 'speaking',
+      instruction: 'Listen to the model, then shadow aloud in Japanese'
+    };
   }
 
   if (mode === 'typing') {
@@ -389,3 +418,181 @@ export function checkWrongFieldMatch(question, rawInput) {
   }
   return null;
 }
+
+// ============================================================================
+// LISTENING DICTATION & SPEAKING PRONUNCIATION SCORING
+// ============================================================================
+
+function katakanaToHiragana(str) {
+  return String(str || '').replace(/[\u30a1-\u30f6]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0x60)
+  );
+}
+
+function cleanJapanese(str) {
+  return katakanaToHiragana(String(str || ''))
+    .replace(/[\s　。、．，！？!?,.'"`~〜ー\-()（）「」]/g, '')
+    .toLowerCase();
+}
+
+function levenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+}
+
+function similarity(a, b) {
+  const ca = cleanJapanese(a);
+  const cb = cleanJapanese(b);
+  if (!ca || !cb) return 0;
+  if (ca === cb) return 1;
+  const dist = levenshtein(ca, cb);
+  return Math.max(0, 1 - dist / Math.max(ca.length, cb.length));
+}
+
+export function checkDictationAnswer(question, rawInput) {
+  const input = normalizeAnswer(rawInput);
+  if (!input) return false;
+  const { item } = question;
+  if (matchesReading(item, input)) return true;
+  const cleanIn = cleanJapanese(rawInput);
+  if (!cleanIn) return false;
+  if (cleanIn === cleanJapanese(item.jp) || cleanIn === cleanJapanese(item.kana)) return true;
+  // Allow tiny 1-char tolerance on longer phrases (>= 6 chars)
+  const sim = Math.max(similarity(rawInput, item.jp), similarity(rawInput, item.kana));
+  return (cleanJapanese(item.kana || item.jp).length >= 6 && sim >= 0.88);
+}
+
+export function scoreJapaneseSpeech(transcript, item) {
+  const raw = String(transcript || '').trim();
+  if (!raw || !item) return { score: 0, isPass: false, transcript: raw };
+  const simJp = similarity(raw, item.jp);
+  const simKana = similarity(raw, item.kana || item.jp);
+  const best = Math.max(simJp, simKana);
+  const score = Math.round(best * 100);
+  return {
+    score,
+    isPass: score >= 70,
+    transcript: raw
+  };
+}
+
+// ============================================================================
+// GRAMMAR SRS ENGINE (Tracks Sentence Builders & Particle Drills)
+// ============================================================================
+
+export function getGrammarRecord(state, grammarId) {
+  const map = state.grammarSrs || {};
+  return (
+    map[grammarId] || {
+      ease: 2.5,
+      intervalMins: 0,
+      reps: 0,
+      lapses: 0,
+      dueAt: 0,
+      status: 'new',
+      lastReviewed: null
+    }
+  );
+}
+
+export function recordGrammarAnswer(state, grammarId, isCorrect) {
+  if (!state.grammarSrs) state.grammarSrs = {};
+  const now = Date.now();
+  const prev = getGrammarRecord(state, grammarId);
+  const next = { ...prev, lastReviewed: now };
+
+  if (!isCorrect) {
+    next.reps = 0;
+    next.lapses = (prev.lapses || 0) + 1;
+    next.ease = Math.max(1.3, (prev.ease || 2.5) - 0.2);
+    next.intervalMins = 2;
+    next.dueAt = now + 2 * MINUTE;
+    next.status = 'learning';
+  } else {
+    next.reps = (prev.reps || 0) + 1;
+    next.ease = Math.min(3.0, (prev.ease || 2.5) + 0.08);
+    if (next.reps === 1) {
+      next.intervalMins = 15;
+      next.status = 'learning';
+    } else if (next.reps === 2) {
+      next.intervalMins = 24 * 60;
+      next.status = 'familiar';
+    } else if (next.reps === 3) {
+      next.intervalMins = 3 * 24 * 60;
+      next.status = 'familiar';
+    } else {
+      next.intervalMins = Math.round((prev.intervalMins || 3 * 24 * 60) * next.ease);
+      next.status = next.intervalMins >= 7 * 24 * 60 ? 'mastered' : 'familiar';
+    }
+    next.dueAt = now + next.intervalMins * MINUTE;
+  }
+
+  state.grammarSrs[grammarId] = next;
+  return next;
+}
+
+export function getDueGrammarItems(state, list, now = Date.now()) {
+  const map = state.grammarSrs || {};
+  return list.filter((item) => {
+    const rec = map[item.id];
+    return rec && rec.dueAt > 0 && rec.dueAt <= now;
+  });
+}
+
+export function getWeakGrammarItems(state, list) {
+  const map = state.grammarSrs || {};
+  return list.filter((item) => {
+    const rec = map[item.id];
+    return rec && (rec.lapses > 0 || rec.status === 'learning');
+  });
+}
+
+export function selectNextGrammarItem(state, list, { lastId = null, dueFirst = true } = {}) {
+  if (!list.length) return null;
+  const pool = list.length > 1 ? list.filter((x) => x.id !== lastId) : list;
+  const now = Date.now();
+  const map = state.grammarSrs || {};
+
+  if (dueFirst) {
+    // 1. Overdue grammar items (weakest first)
+    const due = pool.filter((item) => {
+      const rec = map[item.id];
+      return rec && rec.dueAt > 0 && rec.dueAt <= now;
+    });
+    if (due.length) {
+      due.sort((a, b) => {
+        const ra = map[a.id];
+        const rb = map[b.id];
+        return ((rb.lapses || 0) * 1e6 + (now - rb.dueAt)) - ((ra.lapses || 0) * 1e6 + (now - ra.dueAt));
+      });
+      return due[0];
+    }
+
+    // 2. Unseen grammar items
+    const unseen = pool.filter((item) => !map[item.id]);
+    if (unseen.length) return unseen[0];
+
+    // 3. Weakest / earliest upcoming
+    const sorted = [...pool].sort((a, b) => {
+      const da = (map[a.id] && map[a.id].dueAt) || 0;
+      const db = (map[b.id] && map[b.id].dueAt) || 0;
+      return da - db;
+    });
+    return sorted[0];
+  }
+
+  return pool[0];
+}
+

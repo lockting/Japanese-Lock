@@ -1,0 +1,32 @@
+{
+  "name": "鍵 KAGI — Personal Japanese Lock & Adaptive Study",
+  "short_name": "鍵 KAGI",
+  "description": "Private, PIN-locked Japanese learning app with daily unlock gate, adaptive SRS, grammar drills, listening dictation, speaking practice, and kanji breakdowns.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f1e8",
+  "theme_color": "#c83e2b",
+  "categories": ["education"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
