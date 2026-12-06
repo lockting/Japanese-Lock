@@ -343,14 +343,13 @@ export async function encodeSyncCode(state) {
   const json = JSON.stringify({ v: 1, data: state });
   const rawBytes = new TextEncoder().encode(json);
 
-  if (typeof CompressionStream !== 'undefined') {
+  if (typeof CompressionStream !== 'undefined' && typeof Blob !== 'undefined') {
     try {
-      const cs = new CompressionStream('gzip');
-      const writer = cs.writable.getWriter();
-      writer.write(rawBytes);
-      writer.close();
-      const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
-      return `KAGI1Z:${bytesToBase64Url(compressed)}`;
+      const stream = new Blob([rawBytes]).stream().pipeThrough(new CompressionStream('gzip'));
+      const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
+      if (compressed.length > 0) {
+        return `KAGI1Z:${bytesToBase64Url(compressed)}`;
+      }
     } catch {
       // fallback to plain base64url
     }
@@ -362,28 +361,46 @@ export async function decodeSyncCode(rawCode) {
   const trimmed = String(rawCode || '').trim();
   if (!trimmed) throw new Error('Paste a KAGI Sync Code first.');
 
-  let jsonText = '';
-  if (trimmed.startsWith('KAGI1Z:')) {
-    const bytes = base64UrlToBytes(trimmed.slice(7));
-    if (typeof DecompressionStream === 'undefined') {
-      throw new Error('This browser cannot decompress gzip sync codes. Use JSON backup instead.');
-    }
-    const ds = new DecompressionStream('gzip');
-    const writer = ds.writable.getWriter();
-    writer.write(bytes);
-    writer.close();
-    const decompressed = await new Response(ds.readable).arrayBuffer();
-    jsonText = new TextDecoder().decode(decompressed);
-  } else if (trimmed.startsWith('KAGI1:')) {
-    const bytes = base64UrlToBytes(trimmed.slice(6));
-    jsonText = new TextDecoder().decode(bytes);
-  } else {
-    // Also accept raw JSON if user pasted backup text
-    jsonText = trimmed;
+  // Helpful guard if user accidentally pasted a GitHub token into the Sync Code field
+  if (/^(ghp_|github_pat_|gho_|ghu_)/i.test(trimmed)) {
+    throw new Error('That looks like a GitHub token — paste it in the GitHub Personal Access Token box instead.');
   }
 
-  const parsed = JSON.parse(jsonText);
-  const data = parsed.data || parsed;
+  // Strip line breaks / spaces introduced by Notes, Messages, or AirDrop
+  const compact = trimmed.replace(/\s+/g, '');
+
+  let jsonText = '';
+  try {
+    if (/^KAGI1Z:/i.test(compact)) {
+      const bytes = base64UrlToBytes(compact.slice(7));
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('This browser cannot decompress KAGI1Z codes. Use Export/Import Backup (.json) instead.');
+      }
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const decompressed = await new Response(stream).arrayBuffer();
+      jsonText = new TextDecoder().decode(decompressed);
+    } else if (/^KAGI1:/i.test(compact)) {
+      const bytes = base64UrlToBytes(compact.slice(6));
+      jsonText = new TextDecoder().decode(bytes);
+    } else if (trimmed.startsWith('{')) {
+      jsonText = trimmed;
+    } else {
+      throw new Error('Not a valid KAGI Sync Code. Copy it using "Copy My Sync Code" on your other device (starts with KAGI1Z:).');
+    }
+  } catch (err) {
+    if (err && err.message && err.message.startsWith('Not a valid')) throw err;
+    if (err && err.message && err.message.startsWith('This browser')) throw err;
+    throw new Error('Sync Code looks incomplete or corrupted — try clicking "Copy My Sync Code" again.');
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    throw new Error('Sync Code could not be read — make sure the entire KAGI1Z:... code was copied.');
+  }
+
+  const data = parsed && (parsed.data || parsed);
   if (!data || typeof data !== 'object' || !data.profile) {
     throw new Error('Invalid KAGI Sync Code.');
   }
