@@ -109,8 +109,10 @@ export function getWeakItems(state) {
 /**
  * Selects the best next item for adaptive continuous testing.
  */
-export function selectNextItem(state, { lastItemId = null, focusWeakOnly = false } = {}) {
-  const all = getAllItems(state);
+export function selectNextItem(state, { lastItemId = null, focusWeakOnly = false, focusClassOnly = false } = {}) {
+  const all = focusClassOnly
+    ? getAllItems(state).filter((i) => i.isClassNote)
+    : getAllItems(state);
   if (!all.length) return null;
 
   const now = Date.now();

@@ -146,6 +146,66 @@ export const SENTENCE_BUILDERS = [
     kanaSentence: 'きょねんと、くらべると、ずっと、じょうずになった。',
     structure: '去年と比べると (Compared to last year) → ずっと (much/far) → 上手になった (became skilled)',
     explanation: 'A と比べると (or A と比べて) means "compared to A", and ずっと intensifies the difference ("much more").'
+  },
+  {
+    id: 'sb_15',
+    level: 'N4',
+    grammarPoint: 'Class Note · AはBより〜 (Comparison)',
+    en: 'Japan is busier than Malaysia.',
+    chunks: ['日本は', 'マレーシアより', '忙しい', 'です。'],
+    kanaSentence: 'にほんは、まれーしあより、いそがしいです。',
+    structure: '日本は (Japan [topic]) → マレーシアより (than Malaysia) → 忙しいです (is busy)',
+    explanation: 'A は B より [Adjective] means "A is more [Adjective] than B".'
+  },
+  {
+    id: 'sb_16',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜から (Because)',
+    en: 'Because I didn\'t have an umbrella, I went home early.',
+    chunks: ['傘が', 'ありませんでしたから、', '早く', '帰りました。'],
+    kanaSentence: 'かさがありませんでしたから、はやくかえりました。',
+    structure: '傘がありませんでした (Didn\'t have an umbrella) → から (because) → 早く帰りました (went home early)',
+    explanation: '[Reason] から、[Result] connects a reason to its outcome cleanly.'
+  },
+  {
+    id: 'sb_17',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜に行きます (Go to do)',
+    en: 'I\'m going to a cafe to drink coffee.',
+    chunks: ['カフェに', 'コーヒーを', '飲みに', '行きます。'],
+    kanaSentence: 'かふぇに、こーひーを、のみにいきます。',
+    structure: 'カフェに (To the cafe) → コーヒーを (coffee) → 飲みに (in order to drink) → 行きます (go)',
+    explanation: 'Place に + Verb(stem) に 行きます expresses going somewhere for a specific purpose.'
+  },
+  {
+    id: 'sb_18',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜たら (If ~)',
+    en: 'If I had money, I\'d like to buy a car.',
+    chunks: ['お金が', 'あったら、', '車を', '買いたいです。'],
+    kanaSentence: 'おかねがあったら、くるまをかいたいです。',
+    structure: 'お金があったら (If there were money) → 車を (a car) → 買いたいです (want to buy)',
+    explanation: 'Past plain form + ら (ある → あったら) creates a natural "if / when" conditional.'
+  },
+  {
+    id: 'sb_19',
+    level: 'N4',
+    grammarPoint: 'Class Note · から〜まで (From ~ to ~)',
+    en: 'It takes about 2 hours from Hanoi to the factory.',
+    chunks: ['ハノイから', '工場まで', '2時間ぐらい', 'かかります。'],
+    kanaSentence: 'はのいから、こうじょうまで、にじかんぐらいかかります。',
+    structure: 'ハノイから (From Hanoi) → 工場まで (to the factory) → 2時間ぐらい (about 2 hours) → かかります (takes)',
+    explanation: 'かかります is used for both time and money required to do something.'
+  },
+  {
+    id: 'sb_20',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜がありますから (Because I have ~)',
+    en: 'I have a JLPT exam, so I will go alone.',
+    chunks: ['JLPT試験が', 'ありますから、', 'ひとりで', '行きます。'],
+    kanaSentence: 'じぇーえるぴーてぃーしけんがありますから、ひとりでいきます。',
+    structure: 'JLPT試験がありますから (Because I have a JLPT exam) → ひとりで (alone) → 行きます (will go)',
+    explanation: 'ひとりで means "alone / by oneself" (for people counts, で marks the number of people doing something together, like 10人で).'
   }
 ];
 
@@ -293,6 +353,66 @@ export const GRAMMAR_DRILLS = [
     en: 'I noticed the important mistake right away.',
     kanaSentence: 'たいせつなまちがいに、すぐきづいた。',
     explanation: '気づく (to notice/realize) takes the particle に for whatever catches your attention.'
+  },
+  {
+    id: 'gd_13',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜たばかり (Just did)',
+    before: '今、起きた',
+    after: 'です。',
+    answer: 'ばかり',
+    options: ['ばかり', 'すぎ', 'みたい', 'ながら'],
+    en: 'I just woke up right now.',
+    kanaSentence: 'いま、おきたばかりです。',
+    explanation: 'Verb(た-form) + ばかり means you just finished doing something.'
+  },
+  {
+    id: 'gd_14',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜なければなりません (Have to)',
+    before: '今日は仕事し',
+    after: '。',
+    answer: 'なければなりません',
+    options: ['なければなりません', 'たことがありません', 'たばかりです', 'すぎます'],
+    en: 'I have to work today.',
+    kanaSentence: 'きょうは、しごとしなければなりません。',
+    explanation: 'Verb(ない-stem) + なければなりません expresses obligation ("must / have to").'
+  },
+  {
+    id: 'gd_15',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜によって (Depends on)',
+    before: '地域',
+    after: '料理の味が違います。',
+    answer: 'によって',
+    options: ['によって', 'にとって', 'について', 'より'],
+    en: 'The flavor of the food differs depending on the region.',
+    kanaSentence: 'ちいきによって、りょうりのあじがちがいます。',
+    explanation: 'N によって means "depending on N" (at the end of a sentence, use N によります).'
+  },
+  {
+    id: 'gd_16',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜たことがあります (Have experienced)',
+    before: 'まだ名古屋へ行った',
+    after: '。',
+    answer: 'ことがありません',
+    options: ['ことがありません', 'ばかりです', 'と思います', 'すぎます'],
+    en: 'I haven\'t been to Nagoya yet.',
+    kanaSentence: 'まだ、なごやへいったことがありません。',
+    explanation: 'Verb(た-form) + ことがあります / ことがありません talks about past life experiences ("have / have never done").'
+  },
+  {
+    id: 'gd_17',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜に似ています (Similar to)',
+    before: 'この味は日本のラーメン',
+    after: '。',
+    answer: 'に似ています',
+    options: ['に似ています', 'と違います', 'によります', 'を調べます'],
+    en: 'This flavor is similar to Japanese ramen.',
+    kanaSentence: 'このあじは、にほんのらーめんににています。',
+    explanation: 'N に似ています means "resembles / is similar to N" (always takes particle に).'
   }
 ];
 

@@ -3,6 +3,8 @@
  * Spans Hiragana/Katakana -> JLPT N5 -> N4 -> N3 natural expressions.
  */
 
+import { TEACHER_CLASS_NOTES } from './class_notes.js';
+
 export const TIER_META = {
   1: { name: 'Tier 1 · Kana & First Words', short: 'T1 · Foundations', jlpt: 'Starter' },
   2: { name: 'Tier 2 · Core N5 Vocabulary', short: 'T2 · N5 Core', jlpt: 'N5' },
@@ -12,6 +14,7 @@ export const TIER_META = {
 };
 
 export const BUILTIN_CURRICULUM = [
+  ...TEACHER_CLASS_NOTES,
   // =========================================================================
   // TIER 1: Kana Essentials & First Greetings
   // =========================================================================

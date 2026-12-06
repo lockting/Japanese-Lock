@@ -398,7 +398,8 @@ function loadNextStudyQuestion(specificItem = null) {
     specificItem ||
     selectNextItem(state, {
       lastItemId,
-      focusWeakOnly: modeFilter === 'weak'
+      focusWeakOnly: modeFilter === 'weak',
+      focusClassOnly: modeFilter === 'class'
     });
 
   if (!item) return;
@@ -537,6 +538,7 @@ function renderQuestionCard(container, question, { onAnswer, onNext, headerPrefi
       <div class="meta-tags">
         <span class="tag tag-tier">${escapeHtml(tierShort)}</span>
         <span class="tag tag-srs-${escapeHtml(rec.status)}">${escapeHtml(statusLabel)}</span>
+        ${item.isClassNote ? '<span class="tag tag-srs-familiar">Class Note</span>' : ''}
         ${item.isCustom ? '<span class="tag">My Card</span>' : ''}
       </div>
       <div class="audio-controls">
@@ -1212,6 +1214,7 @@ function renderVaultList() {
   const all = getAllItems(state);
   const filtered = all.filter((item) => {
     const rec = getItemRecord(state, item.id);
+    if (statusFilter === 'class' && !item.isClassNote) return false;
     if (statusFilter === 'custom' && !item.isCustom) return false;
     if (statusFilter === 'weak' && !(rec.status === 'learning' || rec.lapses > 0)) return false;
     if (['familiar', 'mastered', 'new'].includes(statusFilter) && rec.status !== statusFilter) return false;
