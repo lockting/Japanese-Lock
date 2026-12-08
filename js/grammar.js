@@ -206,6 +206,46 @@ export const SENTENCE_BUILDERS = [
     kanaSentence: 'じぇーえるぴーてぃーしけんがありますから、ひとりでいきます。',
     structure: 'JLPT試験がありますから (Because I have a JLPT exam) → ひとりで (alone) → 行きます (will go)',
     explanation: 'ひとりで means "alone / by oneself" (for people counts, で marks the number of people doing something together, like 10人で).'
+  },
+  {
+    id: 'sb_21',
+    level: 'N4',
+    grammarPoint: 'Class Note · い-Adj かったら (If ~)',
+    en: 'If I am sleepy, I drink coffee.',
+    chunks: ['眠かったら、', 'コーヒーを', '飲みます。'],
+    kanaSentence: 'ねむかったら、こーひーをのみます。',
+    structure: '眠かったら (If sleepy) → コーヒーを (coffee) → 飲みます (drink)',
+    explanation: 'For い-adjectives, drop い and add かったら (眠い → 眠かったら) to say "if [adjective]".'
+  },
+  {
+    id: 'sb_22',
+    level: 'N4',
+    grammarPoint: 'Class Note · な-Adj だったら (If ~)',
+    en: 'If you\'re free, want to grab a beer?',
+    chunks: ['暇だったら、', 'ビールを', '飲みませんか。'],
+    kanaSentence: 'ひまだったら、びーるをのみませんか。',
+    structure: '暇だったら (If free) → ビールを (beer) → 飲みませんか (won\'t you drink / want to grab?)',
+    explanation: 'For な-adjectives and nouns, attach だったら (暇 → 暇だったら). 〜ませんか is a polite invitation.'
+  },
+  {
+    id: 'sb_23',
+    level: 'N4',
+    grammarPoint: 'Class Note · い-Adj くなかったら (If not ~)',
+    en: 'If it\'s not tasty, I won\'t eat it.',
+    chunks: ['おいしくなかったら、', '食べません。'],
+    kanaSentence: 'おいしくなかったら、たべません。',
+    structure: 'おいしくなかったら (If not tasty) → 食べません (won\'t eat)',
+    explanation: 'Negative past for い-adjectives: drop い and add くなかったら (おいしい → おいしくなかったら).'
+  },
+  {
+    id: 'sb_24',
+    level: 'N4',
+    grammarPoint: 'Class Note · AはBより〜 (Comparison)',
+    en: 'Japan is tougher than Malaysia.',
+    chunks: ['日本は', 'マレーシアより', '大変', 'です。'],
+    kanaSentence: 'にほんは、まれーしあより、たいへんです。',
+    structure: '日本は (Japan) → マレーシアより (than Malaysia) → 大変です (is tough/hard)',
+    explanation: 'A は B より [Adjective] compares two things: "A is more [Adjective] than B".'
   }
 ];
 
@@ -413,6 +453,30 @@ export const GRAMMAR_DRILLS = [
     en: 'This flavor is similar to Japanese ramen.',
     kanaSentence: 'このあじは、にほんのらーめんににています。',
     explanation: 'N に似ています means "resembles / is similar to N" (always takes particle に).'
+  },
+  {
+    id: 'gd_18',
+    level: 'N4',
+    grammarPoint: 'Class Note · い-Adj かったら (If ~)',
+    before: '頭が',
+    after: '、少し休んでください。',
+    answer: '痛かったら',
+    options: ['痛かったら', '痛いたら', '痛だったら', '痛くたら'],
+    en: 'If you have a headache, please rest a little.',
+    kanaSentence: 'あたまがいたかったら、すこしやすんでください。',
+    explanation: 'For い-adjectives, form the past tense (痛い → 痛かった) and add ら → 痛かったら.'
+  },
+  {
+    id: 'gd_19',
+    level: 'N4',
+    grammarPoint: 'Class Note · な-Adj だったら (If ~)',
+    before: '',
+    after: '、ビールを飲みませんか。',
+    answer: '暇だったら',
+    options: ['暇だったら', '暇かったら', '暇なたら', '暇くたら'],
+    en: 'If you\'re free, want to grab a beer?',
+    kanaSentence: 'ひまだったら、びーるをのみませんか。',
+    explanation: 'For な-adjectives and nouns, use だった + ら → 暇だったら (negative: 暇じゃなかったら).'
   }
 ];
 

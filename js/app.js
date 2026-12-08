@@ -55,6 +55,7 @@ import {
 import { renderRubyHtml, renderKanjiChipsHtml, hasKanji } from './furigana.js';
 import { KANJI_DATA } from './kanji_data.js';
 import { CONJUGATION_DECK, WORD_TYPE_LABELS } from './conjugation.js';
+import { PHRASE_BLOCK_DECK, PHRASE_BLOCK_GROUPS } from './phrase_blocks.js';
 import {
   getSyncToken,
   setSyncToken,
@@ -91,13 +92,16 @@ let dailyCurrentQuestion = null;
 let dailyAnswered = false;
 
 // Grammar & Sentence Structuring state
-let grammarMode = 'builder'; // 'builder' | 'drill' | 'conjugation' | 'guide'
+let grammarMode = 'builder'; // 'builder' | 'blocks' | 'drill' | 'conjugation' | 'guide'
 let grammarLevelFilter = 'all';
 let grammarDueFirst = true;
 let builderIndex = 0;
+let blockIndex = 0;
 let drillIndex = 0;
 let lastBuilderId = null;
+let lastBlockId = null;
 let lastDrillId = null;
+let blockGroupFilter = 'all'; // 'all' | 'stem' | 'te' | 'ta' | 'dict_nai'
 let conjGroupFilter = 'all'; // 'all' | 'verb' | 'i_adj' | 'na_adj'
 let conjInputMode = 'choice'; // 'choice' | 'typing'
 let conjIndex = 0;
@@ -557,7 +561,7 @@ function switchView(viewName) {
 }
 
 function getAllGrammarItems() {
-  return [...SENTENCE_BUILDERS, ...GRAMMAR_DRILLS, ...CONJUGATION_DECK];
+  return [...SENTENCE_BUILDERS, ...PHRASE_BLOCK_DECK, ...GRAMMAR_DRILLS, ...CONJUGATION_DECK];
 }
 
 function renderHeaderAndStatus() {
@@ -790,6 +794,10 @@ function renderTodayView() {
         <span class="setting-desc">Jump straight into active production</span>
       </div>
       <div class="quick-modes-grid">
+        <button type="button" class="quick-mode-btn js-queue-action" data-action="blocks">
+          <span class="quick-mode-title">Phrase Blocks (表現ブロック)</span>
+          <span class="quick-mode-desc">Snap 食べ + に行きます, 〜てみます, 〜たいです</span>
+        </button>
         <button type="button" class="quick-mode-btn js-queue-action" data-action="conjugation">
           <span class="quick-mode-title">Word Forms (Conjugation)</span>
           <span class="quick-mode-desc">Drill 食べる→食べて, u-verbs, い/な-adjectives</span>
@@ -866,6 +874,12 @@ function renderTodayView() {
       } else if (action === 'speaking') {
         studyFocus = null;
         setStudyModeAndGo('speaking');
+      } else if (action === 'blocks') {
+        grammarMode = 'blocks';
+        document.querySelectorAll('[data-grammar-mode]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.grammarMode === 'blocks');
+        });
+        switchView('grammar');
       } else if (action === 'conjugation') {
         grammarMode = 'conjugation';
         document.querySelectorAll('[data-grammar-mode]').forEach((b) => {
@@ -892,13 +906,15 @@ function renderTodayView() {
       const type = btn.dataset.type;
       if (type === 'grammar') {
         const isBuilder = SENTENCE_BUILDERS.some((b) => b.id === id);
+        const isBlock = PHRASE_BLOCK_DECK.some((p) => p.id === id);
         const isConj = CONJUGATION_DECK.some((c) => c.id === id);
-        grammarMode = isBuilder ? 'builder' : isConj ? 'conjugation' : 'drill';
+        grammarMode = isBuilder ? 'builder' : isBlock ? 'blocks' : isConj ? 'conjugation' : 'drill';
         document.querySelectorAll('[data-grammar-mode]').forEach((b) => {
           b.classList.toggle('active', b.dataset.grammarMode === grammarMode);
         });
         switchView('grammar');
         if (isBuilder) renderSentenceBuilder(id);
+        else if (isBlock) renderPhraseBlockBuilder(id);
         else if (isConj) renderConjugationQuiz(id);
         else renderGrammarDrill(id);
       } else {
@@ -1752,8 +1768,10 @@ function bindGrammarControls() {
     lvlSelect.addEventListener('change', (e) => {
       grammarLevelFilter = e.target.value;
       builderIndex = 0;
+      blockIndex = 0;
       drillIndex = 0;
       lastBuilderId = null;
+      lastBlockId = null;
       lastDrillId = null;
       renderGrammarView();
     });
@@ -1774,6 +1792,8 @@ function renderGrammarView() {
   }
   if (grammarMode === 'builder') {
     renderSentenceBuilder();
+  } else if (grammarMode === 'blocks') {
+    renderPhraseBlockBuilder();
   } else if (grammarMode === 'drill') {
     renderGrammarDrill();
   } else if (grammarMode === 'conjugation') {
@@ -1781,6 +1801,352 @@ function renderGrammarView() {
   } else {
     renderGrammarBlueprint();
   }
+}
+
+function renderPhraseBlockBuilder(specificId = null) {
+  const stage = $('grammar-stage');
+  const levelPool = getFilteredGrammarList(PHRASE_BLOCK_DECK);
+  let pool = levelPool;
+  if (blockGroupFilter !== 'all') {
+    const byGroup = levelPool.filter((x) => x.attachGroup === blockGroupFilter);
+    if (byGroup.length) pool = byGroup;
+  }
+
+  const item = specificId
+    ? PHRASE_BLOCK_DECK.find((x) => x.id === specificId) || pool[0]
+    : grammarDueFirst
+    ? selectNextGrammarItem(state, pool, { lastId: lastBlockId, dueFirst: true })
+    : pool[blockIndex % pool.length];
+  if (!item) return;
+  lastBlockId = item.id;
+
+  const gRec = getGrammarRecord(state, item.id);
+  const gStatusLabel = gRec.status === 'new' ? 'New' : gRec.status.charAt(0).toUpperCase() + gRec.status.slice(1);
+  const dueBlocksCount = getDueGrammarItems(state, pool).length;
+
+  const verbFormChoices = [...item.verbFormOptions].sort(() => Math.random() - 0.5);
+  const blockChoices = [...item.blockOptions].sort(() => Math.random() - 0.5);
+
+  let step = 1; // 1 = pick verb form, 2 = pick phrase block
+  let chosenVerb = null; // { key, jp, kana, label }
+  let chosenBlock = null; // string
+  let answered = false;
+
+  const groupPillsHtml = PHRASE_BLOCK_GROUPS.map((g) => {
+    const count = g.id === 'all' ? levelPool.length : levelPool.filter((x) => x.attachGroup === g.id).length;
+    if (g.id !== 'all' && count === 0) return '';
+    return `<button type="button" class="mode-pill ${blockGroupFilter === g.id ? 'active' : ''}" data-pb-group="${g.id}">${escapeHtml(g.label)} (${count})</button>`;
+  }).join('');
+
+  stage.innerHTML = `
+    <div class="conj-filters">
+      <div class="mode-pills" role="group" aria-label="Phrase block attachment form">
+        ${groupPillsHtml}
+      </div>
+    </div>
+
+    <article class="question-card enter">
+      <div class="question-meta">
+        <div class="meta-tags">
+          <span class="tag tag-tier">${escapeHtml(item.level)}</span>
+          <span class="tag tag-srs-${escapeHtml(gRec.status)}">${escapeHtml(gStatusLabel)}</span>
+          <span class="tag">Phrase Block</span>
+          ${item.isClassNote ? '<span class="tag tag-srs-familiar">Class Note</span>' : ''}
+          ${dueBlocksCount ? `<span class="tag">${dueBlocksCount} due</span>` : ''}
+        </div>
+        <div class="audio-controls">
+          <button type="button" class="audio-btn js-pb-speak-base" title="Hear dictionary form">
+            <span class="audio-play-icon" aria-hidden="true">▶</span><span>Base</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="prompt-area" style="padding-bottom:14px;">
+        <div class="prompt-instruction">Build the Japanese phrase block</div>
+        <p class="sentence-prompt-en" style="margin-bottom:6px;">${escapeHtml(item.en)}</p>
+        <div class="pb-base-chip">
+          <span class="pb-base-verb">
+            ${renderRubyHtml(item.baseJp, item.baseKana, { showByDefault: !!state.prefs.showFurigana, interactive: true })}
+          </span>
+          <span>(${escapeHtml(item.baseEn)})</span>
+        </div>
+
+        <div class="pb-equation" aria-label="Phrase block builder">
+          <button type="button" id="pb-slot-1" class="pb-slot is-active" title="Step 1: Connecting word form">
+            <span class="pb-slot-caption">1 · Word Form</span>
+            <span class="pb-slot-val">?</span>
+          </button>
+          <span class="pb-plus" aria-hidden="true">+</span>
+          <button type="button" id="pb-slot-2" class="pb-slot" title="Step 2: Phrase block">
+            <span class="pb-slot-caption">2 · Phrase Block</span>
+            <span class="pb-slot-val">?</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="pb-step-area" class="interaction-area"></div>
+      <div id="pb-feedback"></div>
+    </article>
+  `;
+
+  const slot1El = $('pb-slot-1');
+  const slot2El = $('pb-slot-2');
+  const stepAreaEl = $('pb-step-area');
+  const feedbackEl = $('pb-feedback');
+
+  stage.querySelectorAll('[data-pb-group]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      blockGroupFilter = btn.dataset.pbGroup;
+      blockIndex = 0;
+      lastBlockId = null;
+      renderPhraseBlockBuilder();
+    });
+  });
+
+  stage.querySelector('.js-pb-speak-base').addEventListener('click', () => {
+    speakJapanese(item.baseKana, { slow: false });
+  });
+
+  slot1El.addEventListener('click', () => {
+    if (answered || step === 1) return;
+    playTone('click', state.prefs.soundFx);
+    step = 1;
+    chosenVerb = null;
+    redrawStep();
+  });
+
+  function updateSlots() {
+    slot1El.className = 'pb-slot';
+    slot2El.className = 'pb-slot';
+
+    if (answered) {
+      slot1El.disabled = true;
+      slot2El.disabled = true;
+      const verbOk = chosenVerb && chosenVerb.jp === item.verbFormJp;
+      const blockOk = chosenBlock === item.blockJp;
+      slot1El.classList.add(verbOk ? 'is-correct' : 'is-wrong');
+      slot2El.classList.add(blockOk ? 'is-correct' : 'is-wrong');
+      slot1El.querySelector('.pb-slot-val').textContent = chosenVerb ? chosenVerb.jp : item.verbFormJp;
+      slot2El.querySelector('.pb-slot-val').textContent = chosenBlock || item.blockJp;
+      return;
+    }
+
+    if (step === 1) {
+      slot1El.classList.add('is-active');
+      slot1El.querySelector('.pb-slot-val').textContent = '?';
+      slot2El.querySelector('.pb-slot-val').textContent = '?';
+    } else {
+      slot1El.classList.add('is-filled');
+      slot1El.querySelector('.pb-slot-val').textContent = chosenVerb.jp;
+      slot2El.classList.add('is-active');
+      slot2El.querySelector('.pb-slot-val').textContent = '?';
+    }
+  }
+
+  function redrawStep() {
+    updateSlots();
+    if (answered) {
+      stepAreaEl.innerHTML = '';
+      return;
+    }
+
+    if (step === 1) {
+      stepAreaEl.innerHTML = `
+        <div class="pb-step-bar">
+          <span class="pb-step-title">Step 1 of 2 · Choose the connecting word form</span>
+          <button type="button" class="btn btn-ghost btn-sm js-pb-skip">Show Answer</button>
+        </div>
+        <div class="options-grid">
+          ${verbFormChoices
+            .map(
+              (opt, idx) => `
+            <button type="button" class="option-btn js-pb-opt" data-opt-idx="${idx}" data-step="1">
+              <span class="option-key">${idx + 1}</span>
+              <span class="option-text jp-text">${escapeHtml(opt.jp)}</span>
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+      `;
+
+      stepAreaEl.querySelectorAll('.js-pb-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (answered) return;
+          playTone('click', state.prefs.soundFx);
+          chosenVerb = verbFormChoices[parseInt(btn.dataset.optIdx, 10)];
+          step = 2;
+          redrawStep();
+        });
+      });
+    } else {
+      stepAreaEl.innerHTML = `
+        <div class="pb-step-bar">
+          <span class="pb-step-title">Step 2 of 2 · Attach the phrase block to 「${escapeHtml(chosenVerb.jp)}」</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-ghost btn-sm js-pb-back">← Change Form</button>
+            <button type="button" class="btn btn-ghost btn-sm js-pb-skip">Show Answer</button>
+          </div>
+        </div>
+        <div class="options-grid">
+          ${blockChoices
+            .map(
+              (blk, idx) => `
+            <button type="button" class="option-btn js-pb-opt" data-opt-idx="${idx}" data-step="2">
+              <span class="option-key">${idx + 1}</span>
+              <span class="option-text jp-text">${escapeHtml(blk)}</span>
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+      `;
+
+      stepAreaEl.querySelector('.js-pb-back').addEventListener('click', () => {
+        if (answered) return;
+        playTone('click', state.prefs.soundFx);
+        step = 1;
+        chosenVerb = null;
+        redrawStep();
+      });
+
+      stepAreaEl.querySelectorAll('.js-pb-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (answered) return;
+          chosenBlock = blockChoices[parseInt(btn.dataset.optIdx, 10)];
+          const isCorrect = chosenVerb.jp === item.verbFormJp && chosenBlock === item.blockJp;
+          finishPhraseBlock(isCorrect, `${chosenVerb.jp}${chosenBlock}`);
+        });
+      });
+    }
+
+    const skipBtn = stepAreaEl.querySelector('.js-pb-skip');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', () => {
+        if (answered) return;
+        finishPhraseBlock(false, '(shown answer)');
+      });
+    }
+  }
+
+  function finishPhraseBlock(isCorrect, userBuilt = '') {
+    if (answered) return;
+    answered = true;
+    redrawStep();
+
+    const verbOk = chosenVerb && chosenVerb.jp === item.verbFormJp;
+    const blockOk = chosenBlock === item.blockJp;
+
+    let verdictText = '✓ Natural Japanese phrase block!';
+    if (!isCorrect) {
+      if (blockOk && !verbOk) {
+        verdictText = `✕ Right block (${item.blockJp}), but it attaches to the ${item.attachLabel} (${item.verbFormJp})!`;
+      } else if (verbOk && !blockOk) {
+        verdictText = `✕ Right verb form (${item.verbFormJp}), but "${item.en}" uses ${item.blockJp}!`;
+      } else {
+        verdictText = '✕ Here is how this phrase block snaps together:';
+      }
+    }
+
+    updateStreakOnAnswer();
+    if (isCorrect) {
+      state.stats.totalCorrect += 1;
+    } else {
+      logTodayMistake({
+        id: item.id,
+        type: 'grammar',
+        jp: item.fullJp,
+        reading: item.fullKana,
+        meaning: `${item.formula} — ${item.en}`,
+        userResponse: userBuilt || '(shown answer)'
+      });
+    }
+    const nextRec = recordGrammarAnswer(state, item.id, isCorrect);
+    saveState(state);
+    renderHeaderAndStatus();
+
+    playTone(isCorrect ? 'correct' : 'wrong', state.prefs.soundFx);
+    if (state.prefs.autoAudio) {
+      setTimeout(() => speakJapanese(item.fullKana, { slow: false }), 220);
+    }
+
+    const siblingsHtml = item.siblings.length
+      ? `
+        <div class="pb-siblings-box">
+          <div class="pb-siblings-label">Same block, other verbs (tap to hear)</div>
+          <div class="pb-siblings-list">
+            ${item.siblings
+              .map(
+                (s) => `
+              <button type="button" class="pb-sibling-chip js-pb-sibling" data-kana="${escapeHtml(s.kana)}">
+                <span class="jp-text" style="font-weight:700;">${escapeHtml(s.jp)}</span>
+                <span class="pb-sibling-en">${escapeHtml(s.en)}</span>
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+      : '';
+
+    const kanjiChipsHtml = renderKanjiChipsHtml(item.fullJp, KANJI_DATA);
+
+    feedbackEl.innerHTML = `
+      <div class="feedback-panel ${isCorrect ? 'is-correct' : 'is-wrong'}">
+        <div class="feedback-header">
+          <span class="feedback-verdict">${escapeHtml(verdictText)}</span>
+        </div>
+        <div class="feedback-detail jp-text" style="font-size:1.25rem; font-weight:700;">
+          ${escapeHtml(item.verbFormJp)}<span style="color:var(--vermilion);">${escapeHtml(item.blockJp)}</span>
+          <span style="font-size:0.9rem; font-weight:500; color:var(--ink-secondary); margin-left:8px;">(${escapeHtml(item.fullKana)})</span>
+        </div>
+        <div class="structure-strip">${escapeHtml(item.formula)}</div>
+        <div class="feedback-note">${escapeHtml(item.explanation)}</div>
+        ${siblingsHtml}
+        <div class="pb-context-box">
+          <div>
+            <div class="pb-context-jp">${escapeHtml(item.sentenceJp)}</div>
+            <div class="pb-context-en">${escapeHtml(item.sentenceEn)}</div>
+          </div>
+          <button type="button" class="audio-btn js-pb-speak-sentence">
+            <span class="audio-play-icon" aria-hidden="true">▶</span><span>Sentence</span>
+          </button>
+        </div>
+        ${kanjiChipsHtml}
+        <div class="feedback-footer">
+          <span class="srs-schedule-info">Grammar SRS: ${escapeHtml(formatNextReview(nextRec.intervalMins))}</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm js-pb-replay"><span class="audio-play-icon" aria-hidden="true">▶</span><span>Hear Phrase</span></button>
+            <button type="button" class="btn btn-primary btn-sm js-pb-next">Next Block ↵</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    feedbackEl.querySelectorAll('.js-pb-sibling').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speakJapanese(btn.dataset.kana, { slow: false });
+      });
+    });
+
+    feedbackEl.querySelector('.js-pb-speak-sentence').addEventListener('click', () => {
+      speakJapanese(item.sentenceKana, { slow: false });
+    });
+
+    feedbackEl.querySelector('.js-pb-replay').addEventListener('click', () => {
+      speakJapanese(item.fullKana, { slow: false });
+    });
+
+    const nextBtn = feedbackEl.querySelector('.js-pb-next');
+    nextBtn.addEventListener('click', () => {
+      blockIndex += 1;
+      renderPhraseBlockBuilder();
+    });
+    nextBtn.focus();
+  }
+
+  redrawStep();
 }
 
 function renderSentenceBuilder(specificId = null) {
@@ -3068,6 +3434,27 @@ function bindGlobalShortcuts() {
     // Ignore shortcuts when typing inside an input/textarea/select
     const tag = document.activeElement && document.activeElement.tagName;
     const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+    if (!isInput && currentView === 'grammar' && grammarMode === 'blocks') {
+      const stage = $('grammar-stage');
+      if (stage) {
+        if (['1', '2', '3', '4'].includes(e.key)) {
+          const idx = parseInt(e.key, 10) - 1;
+          const btn = stage.querySelector(`.js-pb-opt[data-opt-idx="${idx}"]`);
+          if (btn && !btn.disabled) btn.click();
+        } else if (e.key === 'Backspace') {
+          const backBtn = stage.querySelector('.js-pb-back');
+          if (backBtn) backBtn.click();
+        } else if (e.key === 'Enter') {
+          const nextBtn = stage.querySelector('.js-pb-next');
+          if (nextBtn) {
+            e.preventDefault();
+            nextBtn.click();
+          }
+        }
+      }
+      return;
+    }
 
     const activeContainer =
       currentView === 'study'

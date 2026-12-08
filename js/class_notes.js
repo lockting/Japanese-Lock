@@ -377,5 +377,84 @@ export const TEACHER_CLASS_NOTES = [
     meaning: 'the week before last', acceptedMeanings: ['the week before last', 'week before last', 'two weeks ago'],
     exampleJp: '先々週、ハノイに泊まりました。', exampleEn: 'The week before last, I stayed in Hanoi.',
     note: '先週 (last week) → 先々週 (the week before last).'
+  },
+
+  // Preply Lesson — Kaori Y. (たら Conditionals, Counters & Conversation)
+  {
+    id: 'cn_53', tier: 2, category: 'kanji', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: '花火', kana: 'はなび', romaji: 'hanabi',
+    meaning: 'fireworks', acceptedMeanings: ['fireworks', 'firework'],
+    exampleJp: 'お台場で花火を見ました。', exampleEn: 'I watched fireworks at Odaiba.',
+    note: '花 (flower) + 火 (fire) = fireworks.'
+  },
+  {
+    id: 'cn_54', tier: 3, category: 'vocab', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: '眠い', kana: 'ねむい', romaji: 'nemui',
+    meaning: 'sleepy', acceptedMeanings: ['sleepy', 'drowsy'],
+    exampleJp: '眠かったらコーヒーを飲みます。', exampleEn: 'If I am sleepy, I drink coffee.',
+    note: 'い-adjective conditional: drop い and add かったら → 眠かったら.'
+  },
+  {
+    id: 'cn_55', tier: 3, category: 'kanji', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: '暇', kana: 'ひま', romaji: 'hima',
+    meaning: 'free / not busy', acceptedMeanings: ['free', 'not busy', 'free time', 'leisure'],
+    exampleJp: '暇だったらビールを飲みませんか。', exampleEn: 'If you\'re free, want to grab a beer?',
+    note: 'な-adjective conditional: 暇だったら (if free) / 暇じゃなかったら (if not free).'
+  },
+  {
+    id: 'cn_56', tier: 3, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: '頭が痛い', kana: 'あたまがいたい', romaji: 'atama ga itai',
+    meaning: 'have a headache / head hurts', acceptedMeanings: ['headache', 'have a headache', 'my head hurts', 'head hurts'],
+    exampleJp: '頭が痛かったら、少し休んでください。', exampleEn: 'If you have a headache, please rest a little.',
+    note: '痛い (いたい) → 痛かったら (if it hurts).'
+  },
+  {
+    id: 'cn_57', tier: 3, category: 'vocab', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: '入れません', kana: 'はいれません', romaji: 'hairemasen',
+    meaning: 'cannot enter / cannot fit', acceptedMeanings: ['cannot enter', 'cant enter', 'cannot fit', 'cant fit'],
+    exampleJp: 'このお店は小さくて、10人は入れません。', exampleEn: 'This restaurant is small, so 10 people cannot fit.',
+    note: 'Potential negative of 入ります (はいります — to enter): 入れる → 入れません.'
+  },
+  {
+    id: 'cn_58', tier: 3, category: 'kanji', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: '九日', kana: 'ここのか', romaji: 'kokonoka',
+    meaning: '9th day of the month / nine days', acceptedMeanings: ['9th', 'ninth', '9th day', 'nine days', '9th of the month'],
+    exampleJp: '会議は九日です。', exampleEn: 'The meeting is on the 9th.',
+    note: 'Calendar dates (ついたち, 二日, ..., 九日 ここのか) differ from item counters (一つ, 二つ, ..., ここのつ).'
+  },
+  {
+    id: 'cn_59', tier: 3, category: 'vocab', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: 'ここのつ', kana: 'ここのつ', romaji: 'kokonotsu',
+    meaning: 'nine (items / things)', acceptedMeanings: ['nine', '9', 'nine items', 'nine things'],
+    exampleJp: 'りんごがここのつあります。', exampleEn: 'There are nine apples.',
+    note: 'Native Japanese counter for 9 items (一つ〜十). Compare with 九日 (ここのか, 9th day).'
+  },
+  {
+    id: 'cn_60', tier: 3, category: 'kanji', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: '大変', kana: 'たいへん', romaji: 'taihen',
+    meaning: 'hard / tough / demanding', acceptedMeanings: ['hard', 'tough', 'difficult', 'demanding', 'terrible'],
+    exampleJp: '日本はマレーシアより大変です。', exampleEn: 'Japan is tougher than Malaysia.',
+    note: 'な-adjective. Also used as an empathetic response: 大変ですね (That sounds tough!).'
+  },
+  {
+    id: 'cn_61', tier: 4, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: 'することがない', kana: 'することがない', romaji: 'suru koto ga nai',
+    meaning: 'nothing to do', acceptedMeanings: ['nothing to do', 'have nothing to do', 'there is nothing to do'],
+    exampleJp: '日曜日はすることがないです。', exampleEn: 'I have nothing to do on Sunday.',
+    note: 'こと turns the verb する into a noun ("things to do"), + がない ("there aren\'t any").'
+  },
+  {
+    id: 'cn_62', tier: 4, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: 'ちょっと時間がいります', kana: 'ちょっとじかんがいります', romaji: 'chotto jikan ga irimasu',
+    meaning: 'I need a little time', acceptedMeanings: ['need a little time', 'i need a little time', 'takes a little time', 'need some time'],
+    exampleJp: 'すみません、ちょっと時間がいります。', exampleEn: 'Sorry, I need a little time.',
+    note: '要ります (いります = to need) is a u-verb taking が — different from 入ります (はいります = to enter)!'
+  },
+  {
+    id: 'cn_63', tier: 4, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-07 · Kaori Y.',
+    jp: 'たくさん使ったらできます', kana: 'たくさんつかったらできます', romaji: 'takusan tsukattara dekimasu',
+    meaning: 'if you use it a lot, you can do it', acceptedMeanings: ['if you use it a lot you can do it', 'if i use it a lot i can do it', 'practice makes perfect'],
+    exampleJp: '日本語はたくさん使ったらできますよ。', exampleEn: 'If you use Japanese a lot, you\'ll be able to do it!',
+    note: 'Kaori-sensei\'s golden rule for たら conditionals: 使った + ら = 使ったら.'
   }
 ];
