@@ -106,12 +106,35 @@ export function getWeakItems(state) {
     });
 }
 
+function pickWeightedRandom(items, weightFn) {
+  if (!items.length) return null;
+  if (items.length === 1) return items[0];
+  const weights = items.map((item) => Math.max(0.05, Number(weightFn(item)) || 1));
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function getWeaknessScore(rec, now) {
+  if (!rec) return 0;
+  const lapses = rec.lapses || 0;
+  const easePenalty = Math.max(0, 2.5 - (rec.ease || 2.5)) * 3;
+  const learningBoost = rec.status === 'learning' ? 2.5 : rec.status === 'familiar' ? 0.5 : 0.1;
+  const overdueBoost = rec.dueAt > 0 && rec.dueAt <= now ? 3 + Math.min(5, (now - rec.dueAt) / (15 * MINUTE)) : 0;
+  return 1 + lapses * 4 + easePenalty + learningBoost + overdueBoost;
+}
+
 /**
  * Selects the best next item for adaptive continuous testing.
+ * Balances overdue SRS reviews, proactive weak-spot reinforcement, and shuffled unseen items.
  */
 export function selectNextItem(
   state,
-  { lastItemId = null, focusWeakOnly = false, focusClassOnly = false, filterFn = null } = {}
+  { lastItemId = null, recentIds = [], focusWeakOnly = false, focusClassOnly = false, filterFn = null } = {}
 ) {
   let all = focusClassOnly
     ? getAllItems(state).filter((i) => i.isClassNote)
@@ -123,8 +146,10 @@ export function selectNextItem(
   if (!all.length) return null;
 
   const now = Date.now();
-  const candidates = all.filter((i) => i.id !== lastItemId);
-  const pool = candidates.length ? candidates : all;
+  const recentSet = new Set([...(recentIds || []), ...(lastItemId ? [lastItemId] : [])]);
+  const nonRecent = all.filter((i) => !recentSet.has(i.id));
+  const nonLast = all.filter((i) => i.id !== lastItemId);
+  const pool = nonRecent.length ? nonRecent : nonLast.length ? nonLast : all;
 
   if (focusWeakOnly) {
     const weak = pool.filter((item) => {
@@ -132,59 +157,67 @@ export function selectNextItem(
       return rec && (rec.lapses > 0 || rec.status === 'learning');
     });
     if (weak.length) {
-      weak.sort((a, b) => (state.srs[b.id].lapses || 0) - (state.srs[a.id].lapses || 0));
-      return weak[Math.floor(Math.random() * Math.min(3, weak.length))];
+      return pickWeightedRandom(weak, (item) => getWeaknessScore(state.srs[item.id], now));
     }
   }
 
-  // 1. Overdue SRS items (highest priority, especially missed ones)
+  // 1. Overdue SRS items (highest priority — weighted toward weakest & most overdue, top 4 jittered)
   const due = pool.filter((item) => {
     const rec = state.srs[item.id];
     return rec && rec.dueAt > 0 && rec.dueAt <= now;
   });
   if (due.length) {
-    due.sort((a, b) => {
-      const ra = state.srs[a.id];
-      const rb = state.srs[b.id];
-      // Prioritize items with lapses or older due dates
-      const scoreA = (ra.lapses || 0) * 1000000 + (now - ra.dueAt);
-      const scoreB = (rb.lapses || 0) * 1000000 + (now - rb.dueAt);
-      return scoreB - scoreA;
-    });
-    return due[0];
+    due.sort((a, b) => getWeaknessScore(state.srs[b.id], now) - getWeaknessScore(state.srs[a.id], now));
+    const topDue = due.slice(0, 4);
+    return pickWeightedRandom(topDue, (item) => getWeaknessScore(state.srs[item.id], now));
   }
 
-  // 2. Prioritize user's unseen custom cards first so personalization feels immediate
-  const unseenCustom = pool.filter((i) => i.isCustom && !state.srs[i.id]);
+  // 2. Proactive weak-spot interleaving (~35% chance when you have struggling/learning items)
+  //    Re-tests weak spots even before their full SRS timer expires, while respecting a 20s cooldown.
+  const weakNotJustSeen = pool.filter((item) => {
+    const rec = state.srs[item.id];
+    if (!rec) return false;
+    const isWeak = rec.lapses > 0 || rec.status === 'learning';
+    const cooledDown = !rec.lastReviewed || now - rec.lastReviewed >= 20 * 1000;
+    return isWeak && cooledDown;
+  });
+  const anyUnseen = pool.filter((i) => !state.srs[i.id]);
+  if (weakNotJustSeen.length && (!anyUnseen.length || Math.random() < 0.35)) {
+    return pickWeightedRandom(weakNotJustSeen, (item) => getWeaknessScore(state.srs[item.id], now));
+  }
+
+  // 3. Prioritize user's unseen custom cards first so personalization feels immediate
+  const unseenCustom = anyUnseen.filter((i) => i.isCustom);
   if (unseenCustom.length) {
     return unseenCustom[Math.floor(Math.random() * unseenCustom.length)];
   }
 
-  // 3. New items near the user's adaptive level
+  // 4. Shuffled unseen items near the user's adaptive level (slight boost for class notes)
   const targetTier = Math.max(1, Math.min(5, Math.round(state.adaptive.level || 1.5)));
-  const unseenNear = pool.filter(
-    (item) => !state.srs[item.id] && Math.abs(item.tier - targetTier) <= 1
-  );
+  const unseenNear = anyUnseen.filter((item) => Math.abs((item.tier || 2) - targetTier) <= 1);
   if (unseenNear.length) {
-    // Prefer exact targetTier first
-    const exact = unseenNear.filter((i) => i.tier === targetTier);
-    const pickFrom = exact.length ? exact : unseenNear;
-    return pickFrom[Math.floor(Math.random() * pickFrom.length)];
+    return pickWeightedRandom(unseenNear, (item) => {
+      const exactBonus = item.tier === targetTier ? 2.2 : 1.0;
+      const classBonus = item.isClassNote ? 1.5 : 1.0;
+      return exactBonus * classBonus;
+    });
   }
 
-  // 4. Any remaining unseen item
-  const anyUnseen = pool.filter((i) => !state.srs[i.id]);
+  // 5. Any remaining unseen item (shuffled)
   if (anyUnseen.length) {
     return anyUnseen[Math.floor(Math.random() * anyUnseen.length)];
   }
 
-  // 5. Earliest upcoming review across all items
+  // 6. All items seen: pick weighted among top 5 weakest / soonest-due items (avoiding mastered spam)
   const sorted = [...pool].sort((a, b) => {
-    const da = (state.srs[a.id] && state.srs[a.id].dueAt) || 0;
-    const db = (state.srs[b.id] && state.srs[b.id].dueAt) || 0;
-    return da - db;
+    const ra = state.srs[a.id];
+    const rb = state.srs[b.id];
+    const sa = getWeaknessScore(ra, now) - ((ra && ra.dueAt) || 0) / (DAY * 10);
+    const sb = getWeaknessScore(rb, now) - ((rb && rb.dueAt) || 0) / (DAY * 10);
+    return sb - sa;
   });
-  return sorted[0];
+  const topUpcoming = sorted.slice(0, 5);
+  return pickWeightedRandom(topUpcoming, (item) => getWeaknessScore(state.srs[item.id], now));
 }
 
 /**
@@ -559,40 +592,81 @@ export function getWeakGrammarItems(state, list) {
   });
 }
 
-export function selectNextGrammarItem(state, list, { lastId = null, dueFirst = true } = {}) {
+function getGrammarGroupKey(item) {
+  return item.patternId || item.wordId || item.grammarPoint || null;
+}
+
+function preferDiverseGroup(candidates, recentGroupKeys) {
+  if (!candidates.length || !recentGroupKeys || !recentGroupKeys.length) return candidates;
+  const recentSet = new Set(recentGroupKeys);
+  const diverse = candidates.filter((item) => {
+    const key = getGrammarGroupKey(item);
+    return !key || !recentSet.has(key);
+  });
+  return diverse.length ? diverse : candidates;
+}
+
+export function selectNextGrammarItem(
+  state,
+  list,
+  { lastId = null, recentIds = [], recentGroupKeys = [], dueFirst = true } = {}
+) {
   if (!list.length) return null;
-  const pool = list.length > 1 ? list.filter((x) => x.id !== lastId) : list;
+  const recentSet = new Set([...(recentIds || []), ...(lastId ? [lastId] : [])]);
+  const nonRecent = list.filter((x) => !recentSet.has(x.id));
+  const nonLast = list.filter((x) => x.id !== lastId);
+  const pool = nonRecent.length ? nonRecent : nonLast.length ? nonLast : list;
+
   const now = Date.now();
   const map = state.grammarSrs || {};
 
   if (dueFirst) {
-    // 1. Overdue grammar items (weakest first)
+    // 1. Overdue grammar items (weakest & most overdue first, weighted among top 4)
     const due = pool.filter((item) => {
       const rec = map[item.id];
       return rec && rec.dueAt > 0 && rec.dueAt <= now;
     });
     if (due.length) {
-      due.sort((a, b) => {
-        const ra = map[a.id];
-        const rb = map[b.id];
-        return ((rb.lapses || 0) * 1e6 + (now - rb.dueAt)) - ((ra.lapses || 0) * 1e6 + (now - ra.dueAt));
-      });
-      return due[0];
+      const diverseDue = preferDiverseGroup(due, recentGroupKeys);
+      diverseDue.sort((a, b) => getWeaknessScore(map[b.id], now) - getWeaknessScore(map[a.id], now));
+      const topDue = diverseDue.slice(0, 4);
+      return pickWeightedRandom(topDue, (item) => getWeaknessScore(map[item.id], now));
     }
 
-    // 2. Unseen grammar items
-    const unseen = pool.filter((item) => !map[item.id]);
-    if (unseen.length) return unseen[0];
-
-    // 3. Weakest / earliest upcoming
-    const sorted = [...pool].sort((a, b) => {
-      const da = (map[a.id] && map[a.id].dueAt) || 0;
-      const db = (map[b.id] && map[b.id].dueAt) || 0;
-      return da - db;
+    // 2. Proactive weak-spot interleaving (~40% chance when struggling/learning items exist)
+    //    Surfaces missed/weak grammar items frequently even before their SRS timer expires.
+    const weakNotJustSeen = pool.filter((item) => {
+      const rec = map[item.id];
+      if (!rec) return false;
+      const isWeak = rec.lapses > 0 || rec.status === 'learning';
+      const cooledDown = !rec.lastReviewed || now - rec.lastReviewed >= 20 * 1000;
+      return isWeak && cooledDown;
     });
-    return sorted[0];
+    const unseen = pool.filter((item) => !map[item.id]);
+    if (weakNotJustSeen.length && (!unseen.length || Math.random() < 0.4)) {
+      const diverseWeak = preferDiverseGroup(weakNotJustSeen, recentGroupKeys);
+      return pickWeightedRandom(diverseWeak, (item) => getWeaknessScore(map[item.id], now));
+    }
+
+    // 3. Shuffled unseen grammar items (diverse across patterns/words, slight boost for Class Notes)
+    if (unseen.length) {
+      const diverseUnseen = preferDiverseGroup(unseen, recentGroupKeys);
+      return pickWeightedRandom(diverseUnseen, (item) => (item.isClassNote ? 1.6 : 1.0));
+    }
+
+    // 4. All items seen: weighted pick among top 5 weakest / soonest-due items
+    const diversePool = preferDiverseGroup(pool, recentGroupKeys);
+    const sorted = [...diversePool].sort((a, b) => {
+      const ra = map[a.id];
+      const rb = map[b.id];
+      const sa = getWeaknessScore(ra, now) - ((ra && ra.dueAt) || 0) / (DAY * 10);
+      const sb = getWeaknessScore(rb, now) - ((rb && rb.dueAt) || 0) / (DAY * 10);
+      return sb - sa;
+    });
+    const topUpcoming = sorted.slice(0, 5);
+    return pickWeightedRandom(topUpcoming, (item) => getWeaknessScore(map[item.id], now));
   }
 
-  return pool[0];
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 

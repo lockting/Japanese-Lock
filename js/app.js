@@ -82,6 +82,7 @@ let studyFocus = null; // { label: string, filterFn: (item) => boolean } | null
 let currentQuestion = null;
 let questionAnswered = false;
 let lastItemId = null;
+let recentStudyIds = [];
 let activeRecognition = null;
 
 // Daily Lock Challenge state
@@ -106,6 +107,16 @@ let conjGroupFilter = 'all'; // 'all' | 'verb' | 'i_adj' | 'na_adj'
 let conjInputMode = 'choice'; // 'choice' | 'typing'
 let conjIndex = 0;
 let lastConjId = null;
+let recentGrammarIds = [];
+let recentGrammarGroups = [];
+
+function pushRecent(arr, value, maxLen = 5) {
+  if (!value) return;
+  const idx = arr.indexOf(value);
+  if (idx !== -1) arr.splice(idx, 1);
+  arr.push(value);
+  while (arr.length > maxLen) arr.shift();
+}
 
 // Progress Heatmap state
 let heatmapDim = 'topic'; // 'topic' | 'tier' | 'date'
@@ -1129,6 +1140,7 @@ function loadNextStudyQuestion(specificItem = null) {
     specificItem ||
     selectNextItem(state, {
       lastItemId,
+      recentIds: recentStudyIds,
       focusWeakOnly: modeFilter === 'weak',
       focusClassOnly: modeFilter === 'class',
       filterFn: studyFocus ? studyFocus.filterFn : null
@@ -1136,6 +1148,7 @@ function loadNextStudyQuestion(specificItem = null) {
 
   if (!item) return;
   lastItemId = item.id;
+  pushRecent(recentStudyIds, item.id, 5);
 
   const forcedMode = ['mcq', 'typing', 'listening', 'dictation', 'speaking'].includes(modeFilter)
     ? modeFilter
@@ -1815,10 +1828,17 @@ function renderPhraseBlockBuilder(specificId = null) {
   const item = specificId
     ? PHRASE_BLOCK_DECK.find((x) => x.id === specificId) || pool[0]
     : grammarDueFirst
-    ? selectNextGrammarItem(state, pool, { lastId: lastBlockId, dueFirst: true })
+    ? selectNextGrammarItem(state, pool, {
+        lastId: lastBlockId,
+        recentIds: recentGrammarIds,
+        recentGroupKeys: recentGrammarGroups,
+        dueFirst: true
+      })
     : pool[blockIndex % pool.length];
   if (!item) return;
   lastBlockId = item.id;
+  pushRecent(recentGrammarIds, item.id, 5);
+  pushRecent(recentGrammarGroups, item.patternId, 2);
 
   const gRec = getGrammarRecord(state, item.id);
   const gStatusLabel = gRec.status === 'new' ? 'New' : gRec.status.charAt(0).toUpperCase() + gRec.status.slice(1);
@@ -2155,10 +2175,17 @@ function renderSentenceBuilder(specificId = null) {
   const item = specificId
     ? SENTENCE_BUILDERS.find((x) => x.id === specificId) || pool[0]
     : grammarDueFirst
-    ? selectNextGrammarItem(state, pool, { lastId: lastBuilderId, dueFirst: true })
+    ? selectNextGrammarItem(state, pool, {
+        lastId: lastBuilderId,
+        recentIds: recentGrammarIds,
+        recentGroupKeys: recentGrammarGroups,
+        dueFirst: true
+      })
     : pool[builderIndex % pool.length];
   if (!item) return;
   lastBuilderId = item.id;
+  pushRecent(recentGrammarIds, item.id, 5);
+  pushRecent(recentGrammarGroups, item.grammarPoint, 2);
 
   const gRec = getGrammarRecord(state, item.id);
   const gStatusLabel = gRec.status === 'new' ? 'New' : gRec.status.charAt(0).toUpperCase() + gRec.status.slice(1);
@@ -2361,10 +2388,17 @@ function renderGrammarDrill(specificId = null) {
   const item = specificId
     ? GRAMMAR_DRILLS.find((x) => x.id === specificId) || pool[0]
     : grammarDueFirst
-    ? selectNextGrammarItem(state, pool, { lastId: lastDrillId, dueFirst: true })
+    ? selectNextGrammarItem(state, pool, {
+        lastId: lastDrillId,
+        recentIds: recentGrammarIds,
+        recentGroupKeys: recentGrammarGroups,
+        dueFirst: true
+      })
     : pool[drillIndex % pool.length];
   if (!item) return;
   lastDrillId = item.id;
+  pushRecent(recentGrammarIds, item.id, 5);
+  pushRecent(recentGrammarGroups, item.grammarPoint, 2);
 
   const gRec = getGrammarRecord(state, item.id);
   const gStatusLabel = gRec.status === 'new' ? 'New' : gRec.status.charAt(0).toUpperCase() + gRec.status.slice(1);
@@ -2507,10 +2541,17 @@ function renderConjugationQuiz(specificId = null) {
   const item = specificId
     ? CONJUGATION_DECK.find((x) => x.id === specificId) || pool[0]
     : grammarDueFirst
-    ? selectNextGrammarItem(state, pool, { lastId: lastConjId, dueFirst: true })
+    ? selectNextGrammarItem(state, pool, {
+        lastId: lastConjId,
+        recentIds: recentGrammarIds,
+        recentGroupKeys: recentGrammarGroups,
+        dueFirst: true
+      })
     : pool[conjIndex % pool.length];
   if (!item) return;
   lastConjId = item.id;
+  pushRecent(recentGrammarIds, item.id, 5);
+  pushRecent(recentGrammarGroups, item.wordId, 2);
 
   const gRec = getGrammarRecord(state, item.id);
   const gStatusLabel = gRec.status === 'new' ? 'New' : gRec.status.charAt(0).toUpperCase() + gRec.status.slice(1);

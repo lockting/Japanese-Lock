@@ -4,7 +4,7 @@
  * ElevenLabs TTS requests are bypassed (managed by audio.js Cache API).
  */
 
-const CACHE_NAME = 'kagi-shell-v7';
+const CACHE_NAME = 'kagi-shell-v8';
 const SHELL_ASSETS = [
   './',
   './index.html',
