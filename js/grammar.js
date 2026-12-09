@@ -246,6 +246,56 @@ export const SENTENCE_BUILDERS = [
     kanaSentence: 'にほんは、まれーしあより、たいへんです。',
     structure: '日本は (Japan) → マレーシアより (than Malaysia) → 大変です (is tough/hard)',
     explanation: 'A は B より [Adjective] compares two things: "A is more [Adjective] than B".'
+  },
+  {
+    id: 'sb_25',
+    level: 'N4',
+    grammarPoint: 'Class Note · N に興味があります (Interested in ~)',
+    en: 'I am interested in semiconductors.',
+    chunks: ['私は', '半導体に', '興味が', 'あります。'],
+    kanaSentence: 'わたしは、はんどうたいに、きょうみがあります。',
+    structure: '私は (I) → 半導体に (in semiconductors) → 興味があります (have interest)',
+    explanation: 'Use [Noun] に興味があります to say you are interested in something — always with particle に.'
+  },
+  {
+    id: 'sb_26',
+    level: 'N4',
+    grammarPoint: 'Class Note · について + なければなりません',
+    en: 'I have to know more about wafers.',
+    chunks: ['もっと', 'ウェイファーについて', '知らなければ', 'なりません。'],
+    kanaSentence: 'もっと、うぇいふぁーについて、しらなければなりません。',
+    structure: 'もっと (more) → ウェイファーについて (about wafers) → 知らなければなりません (have to know)',
+    explanation: '[Noun] について means "about [Noun]", and Verb(ない-stem) + ければなりません means "must / have to".'
+  },
+  {
+    id: 'sb_27',
+    level: 'N4',
+    grammarPoint: 'Class Note · やること + すぎます',
+    en: 'There are too many things to do.',
+    chunks: ['やる', 'ことが', '多すぎます。'],
+    kanaSentence: 'やることが、おおすぎます。',
+    structure: 'やること (things to do) → が (subject) → 多すぎます (are too many)',
+    explanation: 'こと nominalizes やる ("things to do"), and い-adjective stem + すぎます means "too ~" (多い → 多すぎます).'
+  },
+  {
+    id: 'sb_28',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜なくてもいいです (Don\'t have to)',
+    en: 'You don\'t have to study today.',
+    chunks: ['今日は', '勉強', 'しなくても', 'いいです。'],
+    kanaSentence: 'きょうは、べんきょうしなくてもいいです。',
+    structure: '今日は (Today) → 勉強しなくても (even without studying) → いいです (is fine / don\'t have to)',
+    explanation: 'Verb(ない-stem) + くてもいいです means "you don\'t have to ~" (勉強しない → 勉強しなくてもいいです).'
+  },
+  {
+    id: 'sb_29',
+    level: 'N4',
+    grammarPoint: 'Class Note · AはBと同じくらい (About the same as)',
+    en: 'Japanese is about as difficult as semiconductors.',
+    chunks: ['日本語は', 'セミコンと', '同じくらい', '難しいです。'],
+    kanaSentence: 'にほんごは、せみこんと、おなじくらい、むずかしいです。',
+    structure: '日本語は (Japanese) → セミコンと同じくらい (about the same as semiconductors) → 難しいです (is difficult)',
+    explanation: 'A は B と同じくらい [Adjective] compares two things as roughly equal: "A is about as [Adjective] as B".'
   }
 ];
 
@@ -477,6 +527,66 @@ export const GRAMMAR_DRILLS = [
     en: 'If you\'re free, want to grab a beer?',
     kanaSentence: 'ひまだったら、びーるをのみませんか。',
     explanation: 'For な-adjectives and nouns, use だった + ら → 暇だったら (negative: 暇じゃなかったら).'
+  },
+  {
+    id: 'gd_20',
+    level: 'N4',
+    grammarPoint: 'Class Note · N に興味があります (Interested in ~)',
+    before: '半導体',
+    after: '興味があります。',
+    answer: 'に',
+    options: ['に', 'を', 'で', 'へ'],
+    en: 'I am interested in semiconductors.',
+    kanaSentence: 'はんどうたいにきょうみがあります。',
+    explanation: '興味があります ("to be interested in") always takes particle に before it: [Noun] に興味があります.'
+  },
+  {
+    id: 'gd_21',
+    level: 'N4',
+    grammarPoint: 'Class Note · Verb(Dict) + だけ (Just ~)',
+    before: 'お金を払って',
+    after: 'です。',
+    answer: 'するだけ',
+    options: ['するだけ', 'してだけ', 'しただけ', 'しないだけ'],
+    en: 'You just pay money and do it.',
+    kanaSentence: 'おかねをはらってするだけです。',
+    explanation: 'Attach だけ directly to the verb dictionary form to mean "just [verb]" (食べるだけ, 飲むだけ, 勉強するだけ).'
+  },
+  {
+    id: 'gd_22',
+    level: 'N4',
+    grammarPoint: 'Class Note · 〜なくてもいいです (Don\'t have to)',
+    before: '明日は休みですから、勉強',
+    after: '。',
+    answer: 'しなくてもいいです',
+    options: ['しなくてもいいです', 'しなければなりません', 'してもいいです', 'しないでください'],
+    en: 'Tomorrow is a day off, so you don\'t have to study.',
+    kanaSentence: 'あしたはやすみですから、べんきょうしなくてもいいです。',
+    explanation: 'Verb(ない-stem) + くてもいいです means "don\'t have to ~" (勉強しない → 勉強しなくてもいいです).'
+  },
+  {
+    id: 'gd_23',
+    level: 'N4',
+    grammarPoint: 'Class Note · い-Adj + すぎます (Too ~)',
+    before: 'やることが',
+    after: '。',
+    answer: '多すぎます',
+    options: ['多すぎます', '多いすぎます', '多くすぎます', '多かったすぎます'],
+    en: 'There are too many things to do.',
+    kanaSentence: 'やることがおおすぎます。',
+    explanation: 'For い-adjectives, drop い and attach すぎます (多い → 多すぎます, 辛い → 辛すぎます, 甘い → 甘すぎます).'
+  },
+  {
+    id: 'gd_24',
+    level: 'N4',
+    grammarPoint: 'Class Note · AはBと同じくらい (About as ~ as)',
+    before: '日本語はセミコン',
+    after: '難しいです。',
+    answer: 'と同じくらい',
+    options: ['と同じくらい', 'より同じ', 'に同じくらい', 'と同じより'],
+    en: 'Japanese is about as difficult as semiconductors.',
+    kanaSentence: 'にほんごはせみこんとおなじくらいむずかしいです。',
+    explanation: 'Use A は B と同じくらい [Adjective] to say A is about the same level as B.'
   }
 ];
 

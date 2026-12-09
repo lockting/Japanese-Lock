@@ -456,5 +456,90 @@ export const TEACHER_CLASS_NOTES = [
     meaning: 'if you use it a lot, you can do it', acceptedMeanings: ['if you use it a lot you can do it', 'if i use it a lot i can do it', 'practice makes perfect'],
     exampleJp: '日本語はたくさん使ったらできますよ。', exampleEn: 'If you use Japanese a lot, you\'ll be able to do it!',
     note: 'Kaori-sensei\'s golden rule for たら conditionals: 使った + ら = 使ったら.'
+  },
+  // Preply Lesson — Kaori Y. (Semicon Japan, Work & Core N4 Grammar Review)
+  {
+    id: 'cn_64', tier: 3, category: 'kanji', isClassNote: true, topic: 'Work & Business', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '関係', kana: 'かんけい', romaji: 'kankei',
+    meaning: 'relationship / connection', acceptedMeanings: ['relationship', 'connection', 'relation'],
+    exampleJp: '先生と学生の関係です。', exampleEn: 'It is a teacher-and-student relationship.',
+    note: 'A と B の関係 = the relationship between A and B. Also used in 関係があります (is related to).'
+  },
+  {
+    id: 'cn_65', tier: 3, category: 'kanji', isClassNote: true, topic: 'Work & Business', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '半導体', kana: 'はんどうたい', romaji: 'handoutai',
+    meaning: 'semiconductor', acceptedMeanings: ['semiconductor', 'semiconductors'],
+    exampleJp: '半導体に興味があります。', exampleEn: 'I am interested in semiconductors.',
+    note: '半 (half) + 導 (conduct) + 体 (body) = semiconductor (from Semicon Japan discussion).'
+  },
+  {
+    id: 'cn_66', tier: 3, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '興味があります', kana: 'きょうみがあります', romaji: 'kyoumi ga arimasu',
+    meaning: 'to be interested in', acceptedMeanings: ['to be interested in', 'interested in', 'have interest in', 'be interested in'],
+    exampleJp: '半導体に興味があります。', exampleEn: 'I am interested in semiconductors.',
+    note: 'Always takes particle に for the topic: [Noun] に興味があります.'
+  },
+  {
+    id: 'cn_67', tier: 3, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '〜について', kana: 'について', romaji: 'ni tsuite',
+    meaning: 'about / regarding', acceptedMeanings: ['about', 'regarding', 'concerning', 'about something'],
+    exampleJp: 'もっとウェイファーについて知らなければなりません。', exampleEn: 'I have to know more about wafers.',
+    note: '[Noun] について = about / regarding [Noun]. Pairs naturally with 知る, 話す, and 調べる.'
+  },
+  {
+    id: 'cn_68', tier: 4, category: 'phrase', isClassNote: true, topic: 'Work & Business', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '知らなければなりません', kana: 'しらなければなりません', romaji: 'shiranakereba narimasen',
+    meaning: 'have to know / must know', acceptedMeanings: ['have to know', 'must know', 'need to know'],
+    exampleJp: 'もっとウェイファーについて知らなければなりません。', exampleEn: 'I have to know more about wafers.',
+    note: 'Verb(ない-stem) + ければなりません = must / have to (知る → 知らない → 知らなければなりません).'
+  },
+  {
+    id: 'cn_69', tier: 3, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '〜するだけ', kana: 'するだけ', romaji: 'suru dake',
+    meaning: 'just do / only have to do', acceptedMeanings: ['just do', 'only do', 'only have to do', 'just doing'],
+    exampleJp: 'お金を払ってするだけです。', exampleEn: 'You just pay money and do it.',
+    note: 'Verb(Dictionary) + だけ = "just [verb]" (食べるだけ, 飲むだけ, 勉強するだけ).'
+  },
+  {
+    id: 'cn_70', tier: 3, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '〜なくてもいいです', kana: 'なくてもいいです', romaji: 'nakute mo ii desu',
+    meaning: 'do not have to / need not', acceptedMeanings: ['do not have to', 'don\'t have to', 'dont have to', 'need not', 'not necessary'],
+    exampleJp: '今日は勉強しなくてもいいです。', exampleEn: 'You do not have to study today.',
+    note: 'Verb(ない-stem) + くてもいいです = "don\'t have to ~" (勉強しない → 勉強しなくてもいいです).'
+  },
+  {
+    id: 'cn_71', tier: 3, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: 'やること', kana: 'やること', romaji: 'yaru koto',
+    meaning: 'things to do', acceptedMeanings: ['things to do', 'something to do', 'tasks', 'to-do'],
+    exampleJp: 'やることが多すぎます。', exampleEn: 'There are too many things to do.',
+    note: 'Adding こと after plain verb やる turns it into a noun ("things to do").'
+  },
+  {
+    id: 'cn_72', tier: 3, category: 'phrase', isClassNote: true, topic: 'Food & Taste', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '辛すぎます', kana: 'からすぎます', romaji: 'karasugimasu',
+    meaning: 'too spicy', acceptedMeanings: ['too spicy', 'too hot', 'overly spicy'],
+    exampleJp: 'このカレーは辛すぎます。', exampleEn: 'This curry is too spicy.',
+    note: 'Drop い from 辛い and attach すぎます → 辛すぎます (い-adj/verb stem + すぎます = "too ~").'
+  },
+  {
+    id: 'cn_73', tier: 3, category: 'phrase', isClassNote: true, topic: 'Food & Taste', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '甘すぎます', kana: 'あますぎます', romaji: 'amasugimasu',
+    meaning: 'too sweet', acceptedMeanings: ['too sweet', 'overly sweet'],
+    exampleJp: 'このケーキはちょっと甘すぎます。', exampleEn: 'This cake is a little too sweet.',
+    note: 'Drop い from 甘い and attach すぎます → 甘すぎます. Compare: 辛すぎます (too spicy), 多すぎます (too many).'
+  },
+  {
+    id: 'cn_74', tier: 3, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '〜ことができます', kana: 'ことができます', romaji: 'koto ga dekimasu',
+    meaning: 'can do / be able to', acceptedMeanings: ['can do', 'be able to', 'able to', 'can'],
+    exampleJp: 'ピアノを弾くことができます。', exampleEn: 'I can play the piano.',
+    note: 'できます requires a noun before が (料理ができます, ピアノができます). Nominalize a verb with こと to use it.'
+  },
+  {
+    id: 'cn_75', tier: 4, category: 'phrase', isClassNote: true, topic: 'Everyday & Grammar', lessonDate: '2026-12-09 · Kaori Y.',
+    jp: '同じくらい', kana: 'おなじくらい', romaji: 'onaji kurai',
+    meaning: 'about the same (as)', acceptedMeanings: ['about the same', 'about the same as', 'as ... as', 'roughly the same'],
+    exampleJp: '日本語はセミコンと同じくらい難しいです。', exampleEn: 'Japanese is about as difficult as semiconductors.',
+    note: 'A は B と同じくらい [Adjective] = "A is about as [Adjective] as B".'
   }
 ];

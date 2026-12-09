@@ -24,7 +24,12 @@ const EXTRA_WORDS = [
   { id: 'pb_omoshiroi', type: 'i_adj', level: 'N5', jp: '面白い', kana: 'おもしろい', romaji: 'omoshiroi', en: 'interesting / fun', isClassNote: true },
   { id: 'pb_yasui', type: 'i_adj', level: 'N5', jp: '安い', kana: 'やすい', romaji: 'yasui', en: 'cheap / inexpensive', isClassNote: true },
   { id: 'pb_oishii', type: 'i_adj', level: 'N5', jp: 'おいしい', kana: 'おいしい', romaji: 'oishii', en: 'tasty / delicious', isClassNote: true },
-  { id: 'pb_hima', type: 'na_adj', level: 'N5', jp: '暇', kana: 'ひま', romaji: 'hima', en: 'free / not busy', isClassNote: true }
+  { id: 'pb_hima', type: 'na_adj', level: 'N5', jp: '暇', kana: 'ひま', romaji: 'hima', en: 'free / not busy', isClassNote: true },
+  // Words from Kaori Y. 2026-12-09 lesson (Semicon Japan & N4 Grammar Review)
+  { id: 'pb_shiru', type: 'u', level: 'N5', jp: '知る', kana: 'しる', romaji: 'shiru', en: 'to know', isClassNote: true },
+  { id: 'pb_karai', type: 'i_adj', level: 'N5', jp: '辛い', kana: 'からい', romaji: 'karai', en: 'spicy', isClassNote: true },
+  { id: 'pb_amai', type: 'i_adj', level: 'N5', jp: '甘い', kana: 'あまい', romaji: 'amai', en: 'sweet', isClassNote: true },
+  { id: 'pb_ooi', type: 'i_adj', level: 'N5', jp: '多い', kana: 'おおい', romaji: 'ooi', en: 'many / a lot', isClassNote: true }
 ];
 
 const VERB_MAP = new Map();
@@ -46,7 +51,8 @@ const FORM_LABELS = {
   ta: 'た-form (past)',
   past_neg: 'past negative (〜なかった)',
   dict: 'Dictionary form',
-  nai: 'ない-form'
+  nai: 'ない-form',
+  nai_stem: 'ない-stem (drop い)'
 };
 
 /**
@@ -63,7 +69,8 @@ function getVerbAttachmentForms(word) {
     te: { jp: c.te.jp, kana: c.te.kana },
     ta: { jp: c.past.jp, kana: c.past.kana },
     past_neg: { jp: c.past_neg.jp, kana: c.past_neg.kana },
-    nai: { jp: c.negative.jp, kana: c.negative.kana }
+    nai: { jp: c.negative.jp, kana: c.negative.kana },
+    nai_stem: { jp: c.negative.jp.slice(0, -1), kana: c.negative.kana.slice(0, -1) }
   };
 }
 
@@ -190,6 +197,7 @@ export const PHRASE_BLOCK_PATTERNS = [
     meaningTemplate: '[verb] too much',
     explanation: 'Attach すぎます to the ます-stem to say you did an action excessively ("too much").',
     blockDistractors: ['やすいです', 'にくいです', 'しまいます'],
+    isClassNote: true,
     examples: [
       {
         verbId: 'cj_taberu',
@@ -211,6 +219,42 @@ export const PHRASE_BLOCK_PATTERNS = [
         sentenceJp: 'セールの時に買いすぎます。',
         sentenceKana: 'せーるのときにかいすぎます。',
         sentenceEn: 'I buy too much during sales.'
+      }
+    ]
+  },
+  {
+    patternId: 'iadj_sugimasu',
+    level: 'N4',
+    attachGroup: 'stem',
+    attachForm: 'stem',
+    blockJp: 'すぎます',
+    blockKana: 'すぎます',
+    formula: 'い-Adj(drop い) + すぎます',
+    meaningTemplate: 'too [adjective]',
+    explanation: 'Drop the final い from an い-adjective and attach すぎます to say something is excessively ~ (辛い → 辛すぎます).',
+    blockDistractors: ['かったら', 'くなかったら', 'かもしれません'],
+    isClassNote: true,
+    examples: [
+      {
+        verbId: 'pb_karai',
+        en: 'too spicy',
+        sentenceJp: 'このカレーは辛すぎます。',
+        sentenceKana: 'このかれーはからすぎます。',
+        sentenceEn: 'This curry is too spicy.'
+      },
+      {
+        verbId: 'pb_amai',
+        en: 'too sweet',
+        sentenceJp: 'このケーキはちょっと甘すぎます。',
+        sentenceKana: 'このけーきはちょっとあますぎます。',
+        sentenceEn: 'This cake is a little too sweet.'
+      },
+      {
+        verbId: 'pb_ooi',
+        en: 'too many / too much',
+        sentenceJp: 'やることが多すぎます。',
+        sentenceKana: 'やることがおおすぎます。',
+        sentenceEn: 'There are too many things to do.'
       }
     ]
   },
@@ -796,6 +840,7 @@ export const PHRASE_BLOCK_PATTERNS = [
     meaningTemplate: 'can / am able to [verb]',
     explanation: 'Attach ことができます to the dictionary form to express ability ("can do ~") clearly and politely.',
     blockDistractors: ['ことがあります', 'つもりです', '前に'],
+    isClassNote: true,
     examples: [
       {
         verbId: 'cj_hanasu',
@@ -993,6 +1038,121 @@ export const PHRASE_BLOCK_PATTERNS = [
         sentenceJp: '試験までにこの単語を覚えないといけません。',
         sentenceKana: 'しけんまでにこのたんごをおぼえないといけません。',
         sentenceEn: 'I have to memorize this vocabulary before the exam.'
+      }
+    ]
+  },
+  {
+    patternId: 'dake',
+    level: 'N4',
+    attachGroup: 'dict_nai',
+    attachForm: 'dict',
+    blockJp: 'だけ',
+    blockKana: 'だけ',
+    formula: 'Verb(Dictionary) + だけ',
+    meaningTemplate: 'just [verb] / only have to [verb]',
+    explanation: 'Attach だけ to the dictionary form of a verb to mean "just [verb]" (するだけ, 食べるだけ, 飲むだけ, 勉強するだけ).',
+    blockDistractors: ['ことができます', 'つもりです', 'かもしれません'],
+    isClassNote: true,
+    examples: [
+      {
+        verbId: 'cj_suru',
+        en: 'just do',
+        sentenceJp: 'お金を払ってするだけです。',
+        sentenceKana: 'おかねをはらってするだけです。',
+        sentenceEn: 'You just pay money and do it.'
+      },
+      {
+        verbId: 'cj_taberu',
+        en: 'just eat',
+        sentenceJp: 'もう作ってありますから、食べるだけです。',
+        sentenceKana: 'もうつくってありますから、たべるだけです。',
+        sentenceEn: 'It is already made, so you just eat.'
+      },
+      {
+        verbId: 'cj_nomu',
+        en: 'just drink',
+        sentenceJp: '毎日、この薬を飲むだけです。',
+        sentenceKana: 'まいにち、このくすりをのむだけです。',
+        sentenceEn: 'You just take this medicine every day.'
+      },
+      {
+        verbId: 'pb_benkyousuru',
+        en: 'just study',
+        sentenceJp: 'あとは毎日勉強するだけです。',
+        sentenceKana: 'あとはまいにちべんきょうするだけです。',
+        sentenceEn: 'All that\'s left is to just study every day.'
+      }
+    ]
+  },
+  {
+    patternId: 'nakereba_narimasen',
+    level: 'N4',
+    attachGroup: 'dict_nai',
+    attachForm: 'nai_stem',
+    blockJp: 'ければなりません',
+    blockKana: 'ければなりません',
+    formula: 'Verb(ない-stem) + ければなりません',
+    meaningTemplate: 'have to / must [verb]',
+    explanation: 'Drop い from the ない-form and attach ければなりません to express obligation ("must / have to ~").',
+    blockDistractors: ['くてもいいです', 'でください', 'といけません'],
+    isClassNote: true,
+    examples: [
+      {
+        verbId: 'pb_shiru',
+        en: 'have to know',
+        sentenceJp: 'もっとウェイファーについて知らなければなりません。',
+        sentenceKana: 'もっとうぇいふぁーについてしらなければなりません。',
+        sentenceEn: 'I have to know more about wafers.'
+      },
+      {
+        verbId: 'pb_benkyousuru',
+        en: 'have to study',
+        sentenceJp: '毎日、日本語を勉強しなければなりません。',
+        sentenceKana: 'まいにち、にほんごをべんきょうしなければなりません。',
+        sentenceEn: 'I have to study Japanese every day.'
+      },
+      {
+        verbId: 'cj_iku',
+        en: 'have to go',
+        sentenceJp: '明日、東京ビッグサイトへ行かなければなりません。',
+        sentenceKana: 'あした、とうきょうびっぐさいとへいかなければなりません。',
+        sentenceEn: 'I have to go to Tokyo Big Sight tomorrow.'
+      }
+    ]
+  },
+  {
+    patternId: 'nakute_mo_ii',
+    level: 'N4',
+    attachGroup: 'dict_nai',
+    attachForm: 'nai_stem',
+    blockJp: 'くてもいいです',
+    blockKana: 'くてもいいです',
+    formula: 'Verb(ない-stem) + くてもいいです',
+    meaningTemplate: 'don\'t have to [verb]',
+    explanation: 'Drop い from the ない-form and attach くてもいいです to say "you don\'t have to ~" (勉強しない → 勉強しなくてもいいです).',
+    blockDistractors: ['ければなりません', 'でください', 'かもしれません'],
+    isClassNote: true,
+    examples: [
+      {
+        verbId: 'pb_benkyousuru',
+        en: 'don\'t have to study',
+        sentenceJp: '今日は勉強しなくてもいいです。',
+        sentenceKana: 'きょうはべんきょうしなくてもいいです。',
+        sentenceEn: 'You don\'t have to study today.'
+      },
+      {
+        verbId: 'pb_kau',
+        en: 'don\'t have to buy',
+        sentenceJp: '教科書は買わなくてもいいです。',
+        sentenceKana: 'きょうかしょはかわなくてもいいです。',
+        sentenceEn: 'You don\'t have to buy a textbook.'
+      },
+      {
+        verbId: 'cj_iku',
+        en: 'don\'t have to go',
+        sentenceJp: '明日は会社へ行かなくてもいいです。',
+        sentenceKana: 'あしたはかいしゃへいかなくてもいいです。',
+        sentenceEn: 'You don\'t have to go to the office tomorrow.'
       }
     ]
   }
